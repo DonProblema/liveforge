@@ -50,6 +50,8 @@ dotnet_naming_symbols.private_fields.applicable_accessibilities = private
 dotnet_naming_style.underscore_camel.required_prefix = _
 dotnet_naming_style.underscore_camel.capitalization = camel_case
 
+# CA1716 guards against VB.NET keywords (e.g. 'Error'); this codebase is C#-only.
+dotnet_diagnostic.CA1716.severity = none
 # Async APIs in ASP.NET Core don't need ConfigureAwait
 dotnet_diagnostic.CA2007.severity = none
 # Logging: allow string interpolation decisions to be explicit via source-generated loggers later
