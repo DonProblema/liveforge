@@ -1,5 +1,9 @@
+using Liveforge.Api.Authentication;
+using Liveforge.Api.Common;
+using Liveforge.Api.Endpoints;
 using Liveforge.Application;
 using Liveforge.Infrastructure;
+using Liveforge.Infrastructure.Persistence;
 using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -7,21 +11,40 @@ var builder = WebApplication.CreateBuilder(args);
 builder.AddServiceDefaults();
 builder.AddInfrastructure();
 builder.Services.AddApplication();
+builder.Services.AddSingleton(TimeProvider.System);
 
+builder.Services.AddJwtAuthentication();
+builder.Services.AddLiveforgeRateLimiting();
+builder.Services.AddOutputCache();
 builder.Services.AddProblemDetails();
-builder.Services.AddOpenApi();
+builder.Services.AddOpenApi(options => options.AddDocumentTransformer<BearerSecuritySchemeTransformer>());
 
 var app = builder.Build();
+
+if (app.Environment.IsDevelopment() || app.Environment.IsEnvironment("Testing"))
+{
+    await app.Services.MigrateDatabaseAsync();
+}
 
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 
+app.UseAuthentication();
+app.UseAuthorization();
+app.UseRateLimiter();
+app.UseOutputCache();
+
 app.MapOpenApi();
-app.MapScalarApiReference(options => options.WithTitle("Liveforge API"));
+app.MapScalarApiReference(options => options
+    .WithTitle("Liveforge API")
+    .AddPreferredSecuritySchemes(BearerSecuritySchemeTransformer.SchemeName));
 
 app.MapDefaultEndpoints();
+app.MapJwksEndpoint();
+app.MapAuthEndpoints();
+app.MapPlayerEndpoints();
 
-app.Run();
+await app.RunAsync();
 
 /// <summary>Entry point marker so integration tests can use <c>WebApplicationFactory&lt;Program&gt;</c>.</summary>
 public partial class Program;
