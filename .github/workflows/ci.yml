@@ -1,0 +1,84 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  build-and-test:
+    name: Build & test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Restore
+        run: dotnet restore Liveforge.slnx
+
+      - name: Check formatting
+        run: dotnet format Liveforge.slnx --verify-no-changes --no-restore
+
+      - name: Build
+        run: dotnet build Liveforge.slnx -c Release --no-restore
+
+      # Integration tests use Testcontainers: the hosted runner already has Docker.
+      - name: Test
+        run: >
+          dotnet test --solution Liveforge.slnx -c Release --no-build
+          --coverage --coverage-output-format cobertura
+          --report-trx --results-directory ./TestResults
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results
+          path: ./TestResults
+          retention-days: 14
+
+  publish-image:
+    name: Publish container image
+    needs: build-and-test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Publish image to GHCR
+        run: |
+          owner="${GITHUB_REPOSITORY_OWNER,,}"
+          dotnet publish src/Liveforge.Api/Liveforge.Api.csproj -c Release /t:PublishContainer \
+            -p:ContainerRegistry=ghcr.io \
+            -p:ContainerRepository="${owner}/liveforge-api" \
+            -p:ContainerImageTags='"${{ github.sha }};latest"'
