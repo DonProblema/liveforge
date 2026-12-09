@@ -1,0 +1,11 @@
+# Architecture Decision Records
+
+Each significant technical decision is recorded as a short ADR using the
+[Michael Nygard format](https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions):
+context, decision, consequences. ADRs are immutable once accepted; a later ADR can supersede an earlier one.
+
+| # | Title | Status |
+|---|-------|--------|
+| [0001](0001-record-architecture-decisions.md) | Record architecture decisions | Accepted |
+| [0002](0002-clean-architecture-with-feature-slices.md) | Clean Architecture with feature slices, no mediator library | Accepted |
+| [0003](0003-dotnet-10-lts-and-aspire.md) | .NET 10 LTS, Aspire for local orchestration | Accepted |

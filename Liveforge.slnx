@@ -1,0 +1,14 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Liveforge.Api/Liveforge.Api.csproj" />
+    <Project Path="src/Liveforge.AppHost/Liveforge.AppHost.csproj" />
+    <Project Path="src/Liveforge.Application/Liveforge.Application.csproj" />
+    <Project Path="src/Liveforge.Domain/Liveforge.Domain.csproj" />
+    <Project Path="src/Liveforge.Infrastructure/Liveforge.Infrastructure.csproj" />
+    <Project Path="src/Liveforge.ServiceDefaults/Liveforge.ServiceDefaults.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Liveforge.ArchitectureTests/Liveforge.ArchitectureTests.csproj" />
+    <Project Path="tests/Liveforge.IntegrationTests/Liveforge.IntegrationTests.csproj" />
+  </Folder>
+</Solution>

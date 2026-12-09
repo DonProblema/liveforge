@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <PackageReference Include="NetArchTest.Rules" />
+    <ProjectReference Include="..\..\src\Liveforge.Api\Liveforge.Api.csproj" />
+  </ItemGroup>
+
+</Project>

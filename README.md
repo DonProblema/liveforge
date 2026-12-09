@@ -1,5 +1,91 @@
 # Liveforge
 
-A production-grade live-services backend for games: accounts, leaderboards, virtual economy and real-time events.
+[![CI](https://github.com/DonProblema/liveforge/actions/workflows/ci.yml/badge.svg)](https://github.com/DonProblema/liveforge/actions/workflows/ci.yml)
+![.NET 10](https://img.shields.io/badge/.NET-10%20LTS-512BD4)
+![License: MIT](https://img.shields.io/badge/license-MIT-green)
 
-> Work in progress.
+**A live-services backend for games — player accounts, seasonal leaderboards, server-validated scores, a
+double-spend-safe virtual economy and real-time events — built in .NET 10 with production concerns first:
+concurrency, idempotency, observability and measured load.**
+
+It exists to show, in working code, how the systems that keep players connected are built and *why* they are built
+that way. The design decisions are written down as [ADRs](docs/adr/README.md).
+
+> 🚧 **Status:** foundation in place (solution, Aspire, CI, tests). MVP features are being added — see the [roadmap](#roadmap).
+
+## Architecture
+
+```mermaid
+flowchart LR
+    client["Game client (Unity)"] -->|HTTPS| api["Liveforge.Api<br/>(stateless × N)"]
+    client <-->|SignalR| api
+    api -->|source of truth| pg[("PostgreSQL")]
+    api -->|rankings · rate limits · backplane| redis[("Redis")]
+    api -->|OTLP| otel["Aspire dashboard /<br/>OpenTelemetry"]
+```
+
+PostgreSQL is the system of record; Redis holds only projections that can be rebuilt from it.
+More in [docs/architecture.md](docs/architecture.md).
+
+| Layer | Responsibility |
+|-------|----------------|
+| `Liveforge.Api` | Minimal API endpoints, auth, rate limiting, SignalR hubs |
+| `Liveforge.Application` | Use cases (`SubmitScore`, `Purchase`, …) and ports |
+| `Liveforge.Domain` | Entities and invariants, no framework dependencies |
+| `Liveforge.Infrastructure` | EF Core (Postgres) and Redis adapters |
+| `Liveforge.AppHost` | Aspire orchestration for local development |
+
+## Run it
+
+Requirements: [.NET 10 SDK](https://dotnet.microsoft.com/download) and Docker.
+
+```bash
+dotnet run --project src/Liveforge.AppHost
+```
+
+This starts Postgres, Redis and the API, and opens the Aspire dashboard (traces, metrics, logs).
+The API reference (Scalar) is at `/scalar` on the API endpoint shown in the dashboard.
+
+Run the tests (integration tests spin up real Postgres and Redis with Testcontainers):
+
+```bash
+dotnet test --solution Liveforge.slnx
+```
+
+## Tech stack
+
+ASP.NET Core 10 (Minimal APIs) · EF Core 10 + PostgreSQL · Redis · SignalR · Aspire · OpenTelemetry ·
+xUnit v3 + Testcontainers + NetArchTest · k6 · GitHub Actions · Azure Container Apps
+
+## Load test results
+
+_Not measured yet._ Numbers will be published here from real k6 runs, with the hardware and instance count used.
+
+## Design decisions
+
+See [docs/adr](docs/adr/README.md). Upcoming ADRs cover: Redis vs. Postgres for rankings and how Redis is rebuilt,
+preventing double spending (idempotency + optimistic concurrency + ledger), server-side score validation and its
+limits, atomic season closing, and horizontal scaling.
+
+## Roadmap
+
+**MVP**
+- [x] Foundation: layered solution, Aspire, OpenTelemetry, CI, architecture and integration tests
+- [ ] Player accounts: email/password and guest (device ID) login, account linking, JWT + refresh tokens
+- [ ] Seasonal leaderboards on Redis sorted sets (top N, my rank, ±5 around me)
+- [ ] Server-validated score submission (match sessions, plausibility checks, rate limiting)
+- [ ] Virtual economy: wallet, inventory, store catalog, idempotent purchases, ledger
+- [ ] k6 load tests with published results
+
+**Phase 2**
+- [ ] Real-time with SignalR (overtaken notifications, live leaderboard, lobby presence) + Redis backplane
+- [ ] Rewards: daily login streaks, end-of-season prizes
+- [ ] Admin panel (catalog, seasons, audited balance adjustments)
+
+**Phase 3**
+- [ ] Unity client sample
+- [ ] Basic MMR matchmaking with a Redis queue
+
+## License
+
+[MIT](LICENSE)
