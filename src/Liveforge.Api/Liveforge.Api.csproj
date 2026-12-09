@@ -3,6 +3,8 @@
   <PropertyGroup>
     <UserSecretsId>liveforge-api</UserSecretsId>
     <ContainerRepository>liveforge-api</ContainerRepository>
+    <!-- Chiseled Ubuntu: no shell, no package manager, runs as non-root. Possible thanks to InvariantGlobalization. -->
+    <ContainerFamily>noble-chiseled</ContainerFamily>
   </PropertyGroup>
 
   <ItemGroup>
