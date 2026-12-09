@@ -61,3 +61,6 @@ dotnet_diagnostic.CA1848.severity = suggestion
 # Test method names use underscores (Method_State_Expected)
 dotnet_diagnostic.CA1707.severity = none
 dotnet_diagnostic.CA1515.severity = none
+
+[**/Migrations/*.cs]
+generated_code = true
