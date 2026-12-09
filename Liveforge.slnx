@@ -10,5 +10,6 @@
   <Folder Name="/tests/">
     <Project Path="tests/Liveforge.ArchitectureTests/Liveforge.ArchitectureTests.csproj" />
     <Project Path="tests/Liveforge.IntegrationTests/Liveforge.IntegrationTests.csproj" />
+    <Project Path="tests/Liveforge.UnitTests/Liveforge.UnitTests.csproj" />
   </Folder>
 </Solution>

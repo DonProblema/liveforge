@@ -1,3 +1,5 @@
+using Liveforge.Domain.Players;
+using Liveforge.Domain.Sessions;
 using Microsoft.EntityFrameworkCore;
 
 namespace Liveforge.Infrastructure.Persistence;
@@ -8,9 +10,15 @@ namespace Liveforge.Infrastructure.Persistence;
 /// </summary>
 public sealed class LiveforgeDbContext(DbContextOptions<LiveforgeDbContext> options) : DbContext(options)
 {
+    public const string Schema = "liveforge";
+
+    public DbSet<Player> Players => Set<Player>();
+
+    public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        modelBuilder.HasDefaultSchema("liveforge");
+        modelBuilder.HasDefaultSchema(Schema);
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(LiveforgeDbContext).Assembly);
     }
 }

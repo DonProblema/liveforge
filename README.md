@@ -11,7 +11,7 @@ concurrency, idempotency, observability and measured load.**
 It exists to show, in working code, how the systems that keep players connected are built and *why* they are built
 that way. The design decisions are written down as [ADRs](docs/adr/README.md).
 
-> 🚧 **Status:** foundation in place (solution, Aspire, CI, tests). MVP features are being added — see the [roadmap](#roadmap).
+> 🚧 **Status:** foundation and player accounts done. MVP features are being added — see the [roadmap](#roadmap).
 
 ## Architecture
 
@@ -43,14 +43,37 @@ Requirements: [.NET 10 SDK](https://dotnet.microsoft.com/download) and Docker.
 dotnet run --project src/Liveforge.AppHost
 ```
 
-This starts Postgres, Redis and the API, and opens the Aspire dashboard (traces, metrics, logs).
-The API reference (Scalar) is at `/scalar` on the API endpoint shown in the dashboard.
+This starts Postgres, Redis and the API, applies database migrations and opens the Aspire dashboard
+(traces, metrics, logs). The API reference (Scalar) is at `/scalar` on the API endpoint shown in the dashboard.
+
+In Development the API signs tokens with an ephemeral key. Any other environment requires a persistent EC P-256 key
+in `Auth__Jwt__SigningKeyPem` (from a secret store), and the API refuses to start without one:
+
+```bash
+openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256
+```
 
 Run the tests (integration tests spin up real Postgres and Redis with Testcontainers):
 
 ```bash
 dotnet test --solution Liveforge.slnx
 ```
+
+## API
+
+Interactive reference (Scalar) at `/scalar`; OpenAPI document at `/openapi/v1.json`. Errors follow
+[RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) problem details with a stable `code` (e.g. `accounts.email_taken`).
+
+| Endpoint | Description |
+|----------|-------------|
+| `POST /api/v1/auth/register` | Create an account (email, password, display name) |
+| `POST /api/v1/auth/login` | Log in, returns access + refresh token |
+| `POST /api/v1/auth/refresh` | Rotate the refresh token, returns a new pair |
+| `POST /api/v1/auth/logout` | End the current session |
+| `GET/PATCH /api/v1/players/me` | Read / update display name and avatar |
+| `GET /.well-known/jwks.json` | Public key to verify access tokens (ES256) |
+
+How sessions, token rotation and reuse detection work: [ADR-0004](docs/adr/0004-authentication-and-sessions.md).
 
 ## Tech stack
 
@@ -71,7 +94,8 @@ limits, atomic season closing, and horizontal scaling.
 
 **MVP**
 - [x] Foundation: layered solution, Aspire, OpenTelemetry, CI, architecture and integration tests
-- [ ] Player accounts: email/password and guest (device ID) login, account linking, JWT + refresh tokens
+- [x] Player accounts: email/password, ES256 JWT, rotating refresh tokens with reuse detection, profile
+- [ ] Guest accounts (device ID) and account linking
 - [ ] Seasonal leaderboards on Redis sorted sets (top N, my rank, ±5 around me)
 - [ ] Server-validated score submission (match sessions, plausibility checks, rate limiting)
 - [ ] Virtual economy: wallet, inventory, store catalog, idempotent purchases, ledger
