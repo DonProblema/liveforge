@@ -1,4 +1,10 @@
+using Liveforge.Application.Abstractions.Authentication;
+using Liveforge.Application.Abstractions.Persistence;
+using Liveforge.Infrastructure.Authentication;
 using Liveforge.Infrastructure.Persistence;
+using Liveforge.Infrastructure.Persistence.Repositories;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 
 namespace Liveforge.Infrastructure;
@@ -17,8 +23,24 @@ public static class DependencyInjection
     /// </summary>
     public static IHostApplicationBuilder AddInfrastructure(this IHostApplicationBuilder builder)
     {
-        builder.AddNpgsqlDbContext<LiveforgeDbContext>(DatabaseConnectionName);
+        builder.AddNpgsqlDbContext<LiveforgeDbContext>(
+            DatabaseConnectionName,
+            configureDbContextOptions: options => options
+                .UseNpgsql(DbContextOptionsExtensions.ConfigureNpgsql)
+                .UseLiveforgeConventions());
         builder.AddRedisClient(RedisConnectionName);
+
+        builder.Services.AddScoped<IUnitOfWork, EfUnitOfWork>();
+        builder.Services.AddScoped<IPlayerRepository, PlayerRepository>();
+        builder.Services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
+
+        builder.Services.AddOptions<JwtOptions>()
+            .BindConfiguration(JwtOptions.SectionName)
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+        builder.Services.AddSingleton<SigningKeyProvider>();
+        builder.Services.AddSingleton<IAccessTokenIssuer, JwtAccessTokenIssuer>();
+        builder.Services.AddSingleton<IPasswordHasher, IdentityPasswordHasher>();
 
         return builder;
     }
