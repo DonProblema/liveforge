@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Liveforge.Application\Liveforge.Application.csproj" />
+  </ItemGroup>
+
+</Project>
