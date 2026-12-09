@@ -4,11 +4,14 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Testcontainers.PostgreSql;
 using Testcontainers.Redis;
 
+[assembly: AssemblyFixture(typeof(Liveforge.IntegrationTests.LiveforgeApiFactory))]
+
 namespace Liveforge.IntegrationTests;
 
 /// <summary>
-/// Boots the real API against throwaway Postgres and Redis containers.
+/// Boots the real API against throwaway Postgres and Redis containers, once per test run.
 /// No in-memory fakes: concurrency, transactions and Redis semantics are what we need to test.
+/// Tests share the database, so each one creates its own players (unique emails).
 /// </summary>
 public sealed class LiveforgeApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
@@ -25,6 +28,9 @@ public sealed class LiveforgeApiFactory : WebApplicationFactory<Program>, IAsync
         builder.UseEnvironment("Testing");
         builder.UseSetting($"ConnectionStrings:{DependencyInjection.DatabaseConnectionName}", _postgres.GetConnectionString());
         builder.UseSetting($"ConnectionStrings:{DependencyInjection.RedisConnectionName}", _redis.GetConnectionString());
+
+        // All TestServer requests share one "client IP"; keep the auth limit out of the way by default.
+        builder.UseSetting("RateLimiting:Auth:PermitLimit", "10000");
     }
 
     public override async ValueTask DisposeAsync()

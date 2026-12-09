@@ -2,7 +2,7 @@ using System.Net;
 
 namespace Liveforge.IntegrationTests;
 
-public sealed class HealthEndpointTests(LiveforgeApiFactory factory) : IClassFixture<LiveforgeApiFactory>
+public sealed class HealthEndpointTests(LiveforgeApiFactory factory)
 {
     [Fact]
     public async Task Health_WhenPostgresAndRedisAreUp_ReturnsHealthy()
