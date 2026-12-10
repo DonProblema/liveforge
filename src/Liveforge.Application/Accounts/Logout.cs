@@ -18,7 +18,7 @@ public sealed class LogoutHandler(
             return;
         }
 
-        var token = await refreshTokens.GetByHashAsync(SessionTokenFactory.Hash(command.RefreshToken), cancellationToken);
+        var token = await refreshTokens.GetByHashAsync(SecureTokens.Hash(command.RefreshToken), cancellationToken);
 
         // A player can only end their own sessions.
         if (token is null || token.PlayerId != command.PlayerId)
