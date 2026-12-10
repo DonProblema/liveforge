@@ -42,7 +42,8 @@ internal static class RateLimitingSetup
             };
 
             // Per client IP: these endpoints are anonymous, so there is no player to partition by.
-            // In-memory and per instance; the Redis-backed limiter for score submission comes with that feature.
+            // In-memory and per instance: fine as a brute-force brake. Gameplay endpoints use the Redis-backed
+            // per-player limiter (PlayerRateLimiting), whose limits hold across instances.
             limiter.AddPolicy(AuthPolicy, httpContext =>
             {
                 var options = httpContext.RequestServices.GetRequiredService<IOptions<AuthRateLimitOptions>>().Value;

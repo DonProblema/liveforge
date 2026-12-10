@@ -16,6 +16,7 @@ internal static class ErrorResults
             ErrorType.NotFound => (StatusCodes.Status404NotFound, "Not found"),
             ErrorType.Conflict => (StatusCodes.Status409Conflict, "Conflict"),
             ErrorType.Unauthorized => (StatusCodes.Status401Unauthorized, "Unauthorized"),
+            ErrorType.Unprocessable => (StatusCodes.Status422UnprocessableEntity, "Rejected"),
             _ => (StatusCodes.Status500InternalServerError, "Server error"),
         };
 
