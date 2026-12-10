@@ -16,6 +16,8 @@ public sealed class LiveforgeDbContext(DbContextOptions<LiveforgeDbContext> opti
 
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
 
+    public DbSet<DeviceCredential> DeviceCredentials => Set<DeviceCredential>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema(Schema);

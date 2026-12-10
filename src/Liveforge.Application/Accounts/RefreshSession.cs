@@ -22,7 +22,7 @@ public sealed partial class RefreshSessionHandler(
             return SessionErrors.InvalidRefreshToken;
         }
 
-        var current = await refreshTokens.GetByHashAsync(SessionTokenFactory.Hash(command.RefreshToken), cancellationToken);
+        var current = await refreshTokens.GetByHashAsync(SecureTokens.Hash(command.RefreshToken), cancellationToken);
         if (current is null)
         {
             return SessionErrors.InvalidRefreshToken;

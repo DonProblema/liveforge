@@ -10,6 +10,14 @@ public static class AccountErrors
     public static readonly Error EmailTaken =
         Error.Conflict("accounts.email_taken", "An account with this email already exists.");
 
+    /// <summary>Unknown device with a secret, known device without one, or a wrong secret: one error for all.</summary>
+    public static readonly Error InvalidDeviceCredentials =
+        Error.Unauthorized("accounts.invalid_device_credentials", "The device credentials are not valid.");
+
+    /// <summary>Two first sign-ins raced for the same device id; only one of them gets the device secret.</summary>
+    public static readonly Error DeviceAlreadyRegistered =
+        Error.Conflict("accounts.device_already_registered", "This device is already registered to a guest account.");
+
     // Length-based policy (NIST SP 800-63B): long passphrases beat composition rules like "one symbol".
     public static readonly Error InvalidPassword =
         Error.Validation(

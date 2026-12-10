@@ -10,3 +10,4 @@ context, decision, consequences. ADRs are immutable once accepted; a later ADR c
 | [0002](0002-clean-architecture-with-feature-slices.md) | Clean Architecture with feature slices, no mediator library | Accepted |
 | [0003](0003-dotnet-10-lts-and-aspire.md) | .NET 10 LTS, Aspire for local orchestration | Accepted |
 | [0004](0004-authentication-and-sessions.md) | Authentication: ES256 access tokens and rotating refresh tokens | Accepted |
+| [0005](0005-guest-accounts-with-device-secrets.md) | Guest accounts with device secrets | Accepted |

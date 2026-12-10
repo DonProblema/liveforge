@@ -34,5 +34,6 @@ internal sealed class PlayerConfiguration : IEntityTypeConfiguration<Player>
         builder.Property(p => p.PasswordHash).HasMaxLength(256);
 
         builder.Ignore(p => p.HasCredentials);
+        builder.Ignore(p => p.IsGuest);
     }
 }

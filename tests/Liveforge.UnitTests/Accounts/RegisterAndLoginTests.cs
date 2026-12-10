@@ -28,7 +28,7 @@ public sealed class RegisterAndLoginTests
 
         var stored = _context.RefreshTokens.Items.ShouldHaveSingleItem();
         stored.TokenHash.ShouldNotBe(tokens.RefreshToken);
-        stored.TokenHash.ShouldBe(SessionTokenFactory.Hash(tokens.RefreshToken));
+        stored.TokenHash.ShouldBe(SecureTokens.Hash(tokens.RefreshToken));
     }
 
     [Fact]

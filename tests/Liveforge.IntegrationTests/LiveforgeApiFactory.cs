@@ -21,6 +21,10 @@ public sealed class LiveforgeApiFactory : WebApplicationFactory<Program>, IAsync
     public async ValueTask InitializeAsync()
     {
         await Task.WhenAll(_postgres.StartAsync(), _redis.StartAsync());
+
+        // Start the host now so it applies migrations before any test runs. Otherwise test classes running in
+        // parallel (and derived factories from WithWebHostBuilder) would race to migrate the same database.
+        _ = Server;
     }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
