@@ -11,7 +11,10 @@ namespace Liveforge.Application.Matches;
 /// <param name="Signature">HMAC of the result with the match's signing key; see <see cref="MatchSignature"/>.</param>
 public sealed record SubmitScoreCommand(Guid MatchId, Guid PlayerId, long Score, string? Signature);
 
-/// <param name="Rank">The player's current rank in the season, or null if it could not be read.</param>
+/// <param name="Rank">
+/// The player's rank in the season when the response was built, or null if it could not be read. A retry returns the
+/// same outcome but reads the rank again, so it may differ if other players moved in between.
+/// </param>
 /// <param name="BestScore">The player's best score this season (this one, if it is a personal best).</param>
 public sealed record ScoreSubmitted(
     Guid MatchId, string Leaderboard, long Score, int SeasonNumber, bool IsPersonalBest, int? Rank, long? BestScore);

@@ -108,7 +108,7 @@ POST /api/v1/matches/019b…/result
 200 { "score": 4200, "seasonNumber": 3, "isPersonalBest": true, "rank": 12, "bestScore": 4200 }
 ```
 
-Retrying the same result is safe and returns the same response. Implausible results get `422` with a stable code
+Retrying the same result is safe: it returns the same outcome (only `rank` is live and may have moved). Implausible results get `422` with a stable code
 (`matches.too_short`, `matches.score_rate_too_high`, …), and starting matches too fast gets `429` with `Retry-After`.
 
 ### Buying without double spending

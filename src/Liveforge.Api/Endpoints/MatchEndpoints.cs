@@ -27,7 +27,7 @@ internal static class MatchEndpoints
             .ProducesProblem(StatusCodes.Status404NotFound);
 
         matches.MapPost("/{matchId:guid}/result", SubmitAsync)
-            .WithSummary("Submit a match's signed result. Retrying the same result is safe and returns the same outcome")
+            .WithSummary("Submit a match's signed result. Retrying the same result is safe and returns the same outcome (rank is live)")
             .RequirePlayerRateLimit("submit-score", options => options.SubmitScore)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict)
