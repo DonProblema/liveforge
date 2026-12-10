@@ -1,0 +1,38 @@
+# Production-like stack for load tests: the API's release container image, Postgres and Redis.
+# Started by perf/run.sh, which also builds the image and applies migrations with the EF Core bundle.
+name: liveforge-perf
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_PASSWORD: perf
+      POSTGRES_DB: liveforge
+    command: ["postgres", "-c", "max_connections=200", "-c", "shared_buffers=512MB"]
+    ports: ["55432:5432"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d liveforge"]
+      interval: 2s
+      retries: 30
+
+  redis:
+    image: redis:7-alpine
+    # Rankings and rate limits are rebuildable/ephemeral (ADR-0006), so no persistence; never evict (ADR-0006).
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory-policy", "noeviction"]
+    ports: ["56379:6379"]
+
+  api:
+    image: liveforge-api:perf
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__liveforge: "Host=postgres;Database=liveforge;Username=postgres;Password=perf;Maximum Pool Size=100"
+      ConnectionStrings__redis: "redis:6379"
+      Auth__Jwt__SigningKeyPem: ${SIGNING_KEY_PEM:?run perf/run.sh, which generates a signing key}
+      # Every virtual player comes from the load generator's single IP; the per-IP auth limit would block them.
+      RateLimiting__Auth__PermitLimit: "10000"
+    ports: ["8080:8080"]

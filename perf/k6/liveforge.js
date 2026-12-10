@@ -1,0 +1,241 @@
+// Liveforge load test: three kinds of concurrent players hitting a real API (Postgres + Redis).
+//
+//   browsers  - open the leaderboard, look at it, come back later      (most of the traffic)
+//   players   - play full matches: start, play 16-40 s, submit a signed result, check their rank
+//   shoppers  - new players who open the store, check their wallet and buy something (some retry)
+//
+// PROFILE=smoke|load|stress picks how many of each (see PROFILES below): a closed model, players with think time.
+// PROFILE=capacity is an open model instead: request rates step up with no think time, to find the knee.
+import http from 'k6/http';
+import { check, sleep } from 'k6';
+import { Counter, Rate } from 'k6/metrics';
+import { BASE_URL, Client, newGuest, randomBetween, signResult, uuid } from './lib.js';
+
+const LEADERBOARD = __ENV.LEADERBOARD || 'endless-run';
+const MIN_MATCH_SECONDS = 16; // the seeded mode rejects matches shorter than 15 s
+const MAX_SCORE_PER_SECOND = 1500; // below the mode's 2000/s plausibility limit
+
+const PROFILES = {
+  // CI sanity check: every flow at least once.
+  smoke: { browsers: 5, players: 5, shoppers: 2, rampUp: '10s', hold: '50s', rampDown: '5s' },
+  // Sustained realistic load: 1,000 concurrent players.
+  load: { browsers: 650, players: 300, shoppers: 50, rampUp: '1m', hold: '4m', rampDown: '30s' },
+  // Same mix, pushed further to find where latency degrades.
+  stress: { browsers: 1950, players: 900, shoppers: 150, rampUp: '3m', hold: '2m', rampDown: '30s' },
+  // Throughput steps (see capacityScenarios): latency is expected to break somewhere; that point is the result.
+  capacity: { capacity: true },
+};
+
+const profileName = __ENV.PROFILE || 'smoke';
+const profile = PROFILES[profileName];
+
+// Open model: iterations per second rise in steps; each step holds long enough for a stable percentile.
+function steps(rates) {
+  return {
+    executor: 'ramping-arrival-rate',
+    startRate: rates[0],
+    timeUnit: '1s',
+    preAllocatedVUs: 200,
+    maxVUs: 3000,
+    stages: rates.flatMap((rate) => [{ duration: '15s', target: rate }, { duration: '45s', target: rate }]),
+  };
+}
+
+const capacityScenarios = {
+  // Reads: the cached top (what every results screen loads) and a player's own rank (always computed).
+  top_reads: { ...steps([500, 1000, 2000, 3000]), exec: 'readTop' },
+  rank_reads: { ...steps([100, 250, 500, 750]), exec: 'readMyRank' },
+  // Writes: a new player signs in, opens the wallet and buys: 3 requests and a transaction per iteration.
+  purchases: { ...steps([25, 50, 100, 150]), exec: 'buyOnce' },
+};
+
+function ramp(target) {
+  return {
+    executor: 'ramping-vus',
+    startVUs: 0,
+    stages: [
+      { duration: profile.rampUp, target },
+      { duration: profile.hold, target },
+      { duration: profile.rampDown, target: 0 },
+    ],
+    gracefulRampDown: '45s', // let players finish the match they are in
+  };
+}
+
+export const options = {
+  scenarios: profile.capacity
+    ? capacityScenarios
+    : {
+        browsers: { ...ramp(profile.browsers), exec: 'browse' },
+        players: { ...ramp(profile.players), exec: 'play' },
+        shoppers: { ...ramp(profile.shoppers), exec: 'shop' },
+      },
+  thresholds: {
+    http_req_failed: ['rate<0.01'],
+    checks: ['rate>0.99'],
+    'http_req_duration{name:GET /leaderboards/{key}}': ['p(95)<100'],
+    'http_req_duration{name:GET /leaderboards/{key}/me}': ['p(95)<150'],
+    'http_req_duration{name:POST /matches}': ['p(95)<200'],
+    'http_req_duration{name:POST /matches/{id}/result}': ['p(95)<250'],
+    'http_req_duration{name:POST /store/purchases}': ['p(95)<250'],
+    'http_req_duration{name:GET /players/me/wallet}': ['p(95)<150'],
+    'http_req_duration{name:POST /auth/guest}': ['p(95)<250'],
+    ...(profile.capacity ? {} : { idempotent_replays_ok: ['count>0'] }),
+  },
+  summaryTrendStats: ['avg', 'med', 'p(90)', 'p(95)', 'p(99)', 'max'],
+  setupTimeout: '1m',
+};
+
+const replaysOk = new Counter('idempotent_replays_ok');
+const purchasesCompleted = new Counter('purchases_completed');
+const resultsAccepted = new Counter('match_results_accepted');
+const personalBests = new Rate('personal_best_rate');
+
+export function setup() {
+  const res = http.get(`${BASE_URL}/api/v1/leaderboards`);
+  if (res.status !== 200) {
+    throw new Error(`API not reachable at ${BASE_URL} (status ${res.status})`);
+  }
+  console.log(`profile=${profileName}`);
+
+  if (!profile.capacity) {
+    return {};
+  }
+
+  // Ranked players for the rank-read scenario: each plays one real match (the mode's minimum duration applies).
+  const ranked = [];
+  const matches = [];
+  for (let i = 0; i < 50; i++) {
+    const client = newGuest();
+    matches.push([client, client.post('/api/v1/matches', { leaderboard: LEADERBOARD }, 'setup').json()]);
+  }
+  sleep(MIN_MATCH_SECONDS);
+  for (const [client, match] of matches) {
+    const score = Math.floor(Math.random() * 10000);
+    client.post(`/api/v1/matches/${match.matchId}/result`, { score, signature: signResult(match, score) }, 'setup');
+    ranked.push(client.headers.Authorization);
+  }
+  return { ranked };
+}
+
+export function readTop() {
+  const res = http.get(`${BASE_URL}/api/v1/leaderboards/${LEADERBOARD}?top=10`, { tags: { name: 'GET /leaderboards/{key}' } });
+  check(res, { 'top: 200': (r) => r.status === 200 });
+}
+
+export function readMyRank(data) {
+  const authorization = data.ranked[Math.floor(Math.random() * data.ranked.length)];
+  const res = http.get(`${BASE_URL}/api/v1/leaderboards/${LEADERBOARD}/me?range=5`, {
+    headers: { Authorization: authorization },
+    tags: { name: 'GET /leaderboards/{key}/me' },
+  });
+  check(res, { 'my rank: 200': (r) => r.status === 200 });
+}
+
+export function buyOnce() {
+  const shopper = newGuest();
+  if (!shopper) {
+    return;
+  }
+  check(shopper.get('/api/v1/players/me/wallet', 'GET /players/me/wallet'), { 'wallet: 200': (r) => r.status === 200 });
+  const bought = shopper.post('/api/v1/store/purchases', { sku: 'xp-booster-1h' }, 'POST /store/purchases', {
+    headers: { 'Idempotency-Key': uuid() },
+  });
+  if (check(bought, { 'purchase: 201': (r) => r.status === 201 })) {
+    purchasesCompleted.add(1);
+  }
+}
+
+// One client per VU, created on the VU's first iteration: a player stays signed in across matches.
+let player = null;
+
+export function browse() {
+  const res = http.get(`${BASE_URL}/api/v1/leaderboards/${LEADERBOARD}?top=10`, {
+    tags: { name: 'GET /leaderboards/{key}' },
+  });
+  check(res, { 'top: 200': (r) => r.status === 200 });
+  sleep(randomBetween(3, 8));
+}
+
+export function play() {
+  player = player || newGuest();
+  if (!player) {
+    sleep(5);
+    return;
+  }
+
+  const start = player.post('/api/v1/matches', { leaderboard: LEADERBOARD }, 'POST /matches');
+  if (!check(start, { 'match: 201': (r) => r.status === 201 })) {
+    sleep(5);
+    return;
+  }
+  const match = start.json();
+
+  const playedSeconds = randomBetween(MIN_MATCH_SECONDS, 40);
+  sleep(playedSeconds);
+
+  const score = Math.floor(Math.random() * MAX_SCORE_PER_SECOND * playedSeconds);
+  const body = { score, signature: signResult(match, score) };
+  const submitted = player.post(`/api/v1/matches/${match.matchId}/result`, body, 'POST /matches/{id}/result');
+  const accepted = check(submitted, { 'result: 200': (r) => r.status === 200 });
+  if (accepted) {
+    resultsAccepted.add(1);
+    personalBests.add(submitted.json('isPersonalBest'));
+
+    // One in ten clients "times out" and resends: it must get the same answer, not an error.
+    if (Math.random() < 0.1) {
+      const retry = player.post(`/api/v1/matches/${match.matchId}/result`, body, 'POST /matches/{id}/result (retry)');
+      // Same outcome; only the rank is live and may have moved if someone overtook the player meanwhile.
+      const outcome = (r) => {
+        const { rank, ...rest } = r.json();
+        return JSON.stringify(rest);
+      };
+      if (check(retry, { 'result retry: same outcome': (r) => r.status === 200 && outcome(r) === outcome(submitted) })) {
+        replaysOk.add(1);
+      }
+    }
+  }
+
+  const me = player.get(`/api/v1/leaderboards/${LEADERBOARD}/me?range=5`, 'GET /leaderboards/{key}/me');
+  check(me, { 'my rank: 200': (r) => r.status === 200 });
+
+  sleep(randomBetween(2, 5)); // results screen
+}
+
+export function shop() {
+  // A new player each time: they spend their welcome coins rather than running out.
+  const shopper = newGuest();
+  if (!shopper) {
+    sleep(5);
+    return;
+  }
+
+  const offers = http.get(`${BASE_URL}/api/v1/store/offers`, { tags: { name: 'GET /store/offers' } });
+  check(offers, { 'offers: 200': (r) => r.status === 200 });
+  const wallet = shopper.get('/api/v1/players/me/wallet', 'GET /players/me/wallet');
+  check(wallet, { 'wallet: 200': (r) => r.status === 200 });
+  sleep(randomBetween(1, 3));
+
+  for (let i = 0; i < 3; i++) {
+    const sku = Math.random() < 0.5 ? 'revive-pack-3' : 'xp-booster-1h';
+    const params = {
+      headers: { 'Idempotency-Key': uuid() },
+      responseCallback: http.expectedStatuses(201),
+    };
+    const bought = shopper.post('/api/v1/store/purchases', { sku }, 'POST /store/purchases', params);
+    if (check(bought, { 'purchase: 201': (r) => r.status === 201 })) {
+      purchasesCompleted.add(1);
+
+      if (Math.random() < 0.2) {
+        const replay = shopper.post('/api/v1/store/purchases', { sku }, 'POST /store/purchases (replay)', params);
+        if (check(replay, {
+          'purchase replay: same receipt, not charged': (r) =>
+            r.status === 201 && r.headers['Idempotent-Replayed'] === 'true' && r.body === bought.body,
+        })) {
+          replaysOk.add(1);
+        }
+      }
+    }
+    sleep(randomBetween(1, 4));
+  }
+}
