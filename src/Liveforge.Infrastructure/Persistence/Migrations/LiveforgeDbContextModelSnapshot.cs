@@ -23,6 +23,293 @@ namespace Liveforge.Infrastructure.Persistence.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("Liveforge.Domain.Economy.InventoryItem", b =>
+                {
+                    b.Property<Guid>("PlayerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("player_id");
+
+                    b.Property<string>("ItemKey")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("item_key");
+
+                    b.Property<DateTimeOffset>("AcquiredAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("acquired_at");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("integer")
+                        .HasColumnName("quantity");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("PlayerId", "ItemKey")
+                        .HasName("pk_inventory_items");
+
+                    b.ToTable("inventory_items", "liveforge", t =>
+                        {
+                            t.HasCheckConstraint("ck_inventory_items_quantity_non_negative", "quantity >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("Liveforge.Domain.Economy.LedgerEntry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<long>("Amount")
+                        .HasColumnType("bigint")
+                        .HasColumnName("amount");
+
+                    b.Property<long>("BalanceAfter")
+                        .HasColumnType("bigint")
+                        .HasColumnName("balance_after");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("currency");
+
+                    b.Property<Guid>("PlayerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("player_id");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("reason");
+
+                    b.Property<Guid?>("ReferenceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("reference_id");
+
+                    b.Property<long>("Sequence")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("sequence");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<long>("Sequence"));
+
+                    b.HasKey("Id")
+                        .HasName("pk_ledger_entries");
+
+                    b.HasIndex("ReferenceId")
+                        .HasDatabaseName("ix_ledger_entries_reference_id");
+
+                    b.HasIndex("Sequence")
+                        .IsUnique()
+                        .HasDatabaseName("ix_ledger_entries_sequence");
+
+                    b.HasIndex("PlayerId", "Sequence")
+                        .IsDescending(false, true)
+                        .HasDatabaseName("ix_ledger_entries_player_id_sequence");
+
+                    b.ToTable("ledger_entries", "liveforge");
+                });
+
+            modelBuilder.Entity("Liveforge.Domain.Economy.Purchase", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<long>("BalanceAfter")
+                        .HasColumnType("bigint")
+                        .HasColumnName("balance_after");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("IdempotencyKey")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("idempotency_key");
+
+                    b.Property<string>("ItemKey")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("item_key");
+
+                    b.Property<Guid>("PlayerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("player_id");
+
+                    b.Property<long>("PriceAmount")
+                        .HasColumnType("bigint")
+                        .HasColumnName("price_amount");
+
+                    b.Property<string>("PriceCurrency")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("price_currency");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("integer")
+                        .HasColumnName("quantity");
+
+                    b.Property<int>("QuantityOwnedAfter")
+                        .HasColumnType("integer")
+                        .HasColumnName("quantity_owned_after");
+
+                    b.Property<string>("Sku")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("sku");
+
+                    b.HasKey("Id")
+                        .HasName("pk_purchases");
+
+                    b.HasIndex("PlayerId", "IdempotencyKey")
+                        .IsUnique()
+                        .HasDatabaseName("ix_purchases_player_id_idempotency_key");
+
+                    b.ToTable("purchases", "liveforge");
+                });
+
+            modelBuilder.Entity("Liveforge.Domain.Economy.StoreOffer", b =>
+                {
+                    b.Property<string>("Sku")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("sku");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
+
+                    b.Property<string>("ItemKey")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("item_key");
+
+                    b.Property<int?>("MaxOwned")
+                        .HasColumnType("integer")
+                        .HasColumnName("max_owned");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("name");
+
+                    b.Property<long>("PriceAmount")
+                        .HasColumnType("bigint")
+                        .HasColumnName("price_amount");
+
+                    b.Property<string>("PriceCurrency")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("price_currency");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("integer")
+                        .HasColumnName("quantity");
+
+                    b.HasKey("Sku")
+                        .HasName("pk_store_offers");
+
+                    b.ToTable("store_offers", "liveforge", t =>
+                        {
+                            t.HasCheckConstraint("ck_store_offers_price_positive", "price_amount > 0");
+
+                            t.HasCheckConstraint("ck_store_offers_quantity_positive", "quantity > 0");
+                        });
+
+                    b.HasData(
+                        new
+                        {
+                            Sku = "skin-neon-runner",
+                            IsActive = true,
+                            ItemKey = "skin-neon-runner",
+                            MaxOwned = 1,
+                            Name = "Neon Runner skin",
+                            PriceAmount = 800L,
+                            PriceCurrency = "Coins",
+                            Quantity = 1
+                        },
+                        new
+                        {
+                            Sku = "revive-pack-3",
+                            IsActive = true,
+                            ItemKey = "revive-token",
+                            Name = "3 revive tokens",
+                            PriceAmount = 150L,
+                            PriceCurrency = "Coins",
+                            Quantity = 3
+                        },
+                        new
+                        {
+                            Sku = "xp-booster-1h",
+                            IsActive = true,
+                            ItemKey = "xp-booster-1h",
+                            Name = "XP booster (1 hour)",
+                            PriceAmount = 300L,
+                            PriceCurrency = "Coins",
+                            Quantity = 1
+                        });
+                });
+
+            modelBuilder.Entity("Liveforge.Domain.Economy.Wallet", b =>
+                {
+                    b.Property<Guid>("PlayerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("player_id");
+
+                    b.Property<string>("Currency")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("currency");
+
+                    b.Property<long>("Balance")
+                        .HasColumnType("bigint")
+                        .HasColumnName("balance");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("PlayerId", "Currency")
+                        .HasName("pk_wallets");
+
+                    b.ToTable("wallets", "liveforge", t =>
+                        {
+                            t.HasCheckConstraint("ck_wallets_balance_non_negative", "balance >= 0");
+                        });
+                });
+
             modelBuilder.Entity("Liveforge.Domain.Leaderboards.Leaderboard", b =>
                 {
                     b.Property<Guid>("Id")
@@ -396,6 +683,46 @@ namespace Liveforge.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_refresh_tokens_token_hash");
 
                     b.ToTable("refresh_tokens", "liveforge");
+                });
+
+            modelBuilder.Entity("Liveforge.Domain.Economy.InventoryItem", b =>
+                {
+                    b.HasOne("Liveforge.Domain.Players.Player", null)
+                        .WithMany()
+                        .HasForeignKey("PlayerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_inventory_items_players_player_id");
+                });
+
+            modelBuilder.Entity("Liveforge.Domain.Economy.LedgerEntry", b =>
+                {
+                    b.HasOne("Liveforge.Domain.Players.Player", null)
+                        .WithMany()
+                        .HasForeignKey("PlayerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_ledger_entries_players_player_id");
+                });
+
+            modelBuilder.Entity("Liveforge.Domain.Economy.Purchase", b =>
+                {
+                    b.HasOne("Liveforge.Domain.Players.Player", null)
+                        .WithMany()
+                        .HasForeignKey("PlayerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_purchases_players_player_id");
+                });
+
+            modelBuilder.Entity("Liveforge.Domain.Economy.Wallet", b =>
+                {
+                    b.HasOne("Liveforge.Domain.Players.Player", null)
+                        .WithMany()
+                        .HasForeignKey("PlayerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_wallets_players_player_id");
                 });
 
             modelBuilder.Entity("Liveforge.Domain.Leaderboards.Leaderboard", b =>

@@ -45,6 +45,10 @@ public static class DependencyInjection
         builder.Services.AddScoped<IScoreEntryStore, ScoreEntryStore>();
         builder.Services.AddScoped<IRankingStore, RedisRankingStore>();
         builder.Services.AddScoped<IMatchSessionRepository, MatchSessionRepository>();
+        builder.Services.AddScoped<IWalletRepository, WalletRepository>();
+        builder.Services.AddScoped<IStoreCatalog, StoreCatalog>();
+        builder.Services.AddScoped<IInventoryRepository, InventoryRepository>();
+        builder.Services.AddScoped<IPurchaseRepository, PurchaseRepository>();
         builder.Services.AddSingleton<IPlayerRateLimiter, RedisPlayerRateLimiter>();
         builder.Services.AddOptions<SeasonRolloverOptions>()
             .BindConfiguration(SeasonRolloverOptions.SectionName)

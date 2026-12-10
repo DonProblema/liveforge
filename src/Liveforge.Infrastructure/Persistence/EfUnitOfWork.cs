@@ -20,7 +20,10 @@ internal sealed class EfUnitOfWork(LiveforgeDbContext dbContext) : IUnitOfWork
         catch (DbUpdateException exception)
             when (exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } postgres)
         {
-            throw new UniqueConstraintViolationException($"Unique constraint '{postgres.ConstraintName}' violated.", exception);
+            throw new UniqueConstraintViolationException(
+                $"Unique constraint '{postgres.ConstraintName}' violated.", postgres.ConstraintName, exception);
         }
     }
+
+    public void DiscardChanges() => dbContext.ChangeTracker.Clear();
 }

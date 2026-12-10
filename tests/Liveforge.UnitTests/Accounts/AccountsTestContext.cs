@@ -113,6 +113,10 @@ internal sealed class FakeUnitOfWork : IUnitOfWork
         Commits++;
         return Task.CompletedTask;
     }
+
+    public int Discards { get; private set; }
+
+    public void DiscardChanges() => Discards++;
 }
 
 internal sealed class FakePasswordHasher : IPasswordHasher

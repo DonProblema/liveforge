@@ -1,4 +1,5 @@
 using Liveforge.Application.Accounts;
+using Liveforge.Application.Economy;
 using Liveforge.Application.Leaderboards;
 using Liveforge.Application.Matches;
 using Microsoft.Extensions.DependencyInjection;
@@ -39,6 +40,13 @@ public static class DependencyInjection
         // Matches
         services.AddScoped<StartMatchHandler>();
         services.AddScoped<SubmitScoreHandler>();
+
+        // Economy
+        services.AddScoped<ListOffersHandler>();
+        services.AddScoped<GetWalletHandler>();
+        services.AddScoped<GetLedgerHandler>();
+        services.AddScoped<GetInventoryHandler>();
+        services.AddScoped<PurchaseOfferHandler>();
 
         return services;
     }

@@ -11,7 +11,7 @@ concurrency, idempotency, observability and measured load.**
 It exists to show, in working code, how the systems that keep players connected are built and *why* they are built
 that way. The design decisions are written down as [ADRs](docs/adr/README.md).
 
-> 🚧 **Status:** foundation, player accounts, seasonal leaderboards and server-validated scores done. MVP features are being added — see the [roadmap](#roadmap).
+> 🚧 **Status:** MVP features done (accounts, seasonal leaderboards, server-validated scores, virtual economy). Next: load tests — see the [roadmap](#roadmap).
 
 ## Architecture
 
@@ -78,6 +78,11 @@ Interactive reference (Scalar) at `/scalar`; OpenAPI document at `/openapi/v1.js
 | `GET /api/v1/leaderboards/{key}/me?range=5` | My rank and score plus the players around me |
 | `POST /api/v1/matches` | Start a match on a leaderboard; returns the match id and its signing key |
 | `POST /api/v1/matches/{id}/result` | Submit the signed result; returns personal best and current rank |
+| `GET /api/v1/store/offers` | Store catalog |
+| `POST /api/v1/store/purchases` | Buy an offer; requires an `Idempotency-Key` header |
+| `GET /api/v1/players/me/wallet` | Balances (a new wallet starts with a welcome grant) |
+| `GET /api/v1/players/me/ledger?before=&limit=` | Every currency movement, newest first |
+| `GET /api/v1/players/me/inventory` | Items owned |
 | `GET /.well-known/jwks.json` | Public key to verify access tokens (ES256) |
 
 How sessions, token rotation and reuse detection work: [ADR-0004](docs/adr/0004-authentication-and-sessions.md).
@@ -106,6 +111,21 @@ POST /api/v1/matches/019b…/result
 Retrying the same result is safe and returns the same response. Implausible results get `422` with a stable code
 (`matches.too_short`, `matches.score_rate_too_high`, …), and starting matches too fast gets `429` with `Retry-After`.
 
+### Buying without double spending
+
+```http
+POST /api/v1/store/purchases
+Idempotency-Key: 6f1c0f0e-3b9a-4c43-9d1e-2a7b5c8e9f10
+{ "sku": "xp-booster-1h" }
+
+201 { "purchaseId": "…", "price": 300, "balanceAfter": 700, "quantityOwnedAfter": 1, … }
+```
+
+Sending the same request again (a retry after a timeout) returns the same receipt with `Idempotent-Replayed: true` and
+charges nothing. Concurrent purchases cannot spend the same coins twice (optimistic concurrency on the wallet), every
+movement is in an append-only ledger that always sums to the balance, and the database refuses negative balances.
+How these layers fit together: [ADR-0008](docs/adr/0008-virtual-economy-without-double-spending.md).
+
 ## Tech stack
 
 ASP.NET Core 10 (Minimal APIs) · EF Core 10 + PostgreSQL · Redis · SignalR · Aspire · OpenTelemetry ·
@@ -117,8 +137,8 @@ _Not measured yet._ Numbers will be published here from real k6 runs, with the h
 
 ## Design decisions
 
-See [docs/adr](docs/adr/README.md). Upcoming ADRs cover: preventing double spending (idempotency +
-optimistic concurrency + ledger) and horizontal scaling.
+See [docs/adr](docs/adr/README.md). Upcoming ADRs cover horizontal scaling and deployment
+(Azure Container Apps).
 
 ## Roadmap
 
@@ -128,7 +148,7 @@ optimistic concurrency + ledger) and horizontal scaling.
 - [x] Guest accounts (device id + device secret) and account linking
 - [x] Seasonal leaderboards on Redis sorted sets (top N, my rank, ±5 around me), rebuilt from Postgres
 - [x] Server-validated score submission (signed match sessions, plausibility checks, Redis GCRA rate limiting)
-- [ ] Virtual economy: wallet, inventory, store catalog, idempotent purchases, ledger
+- [x] Virtual economy: wallet, inventory, store catalog, idempotent purchases, ledger
 - [ ] k6 load tests with published results
 
 **Phase 2**
