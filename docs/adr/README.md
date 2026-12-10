@@ -13,3 +13,4 @@ context, decision, consequences. ADRs are immutable once accepted; a later ADR c
 | [0005](0005-guest-accounts-with-device-secrets.md) | Guest accounts with device secrets | Accepted |
 | [0006](0006-leaderboards-postgres-truth-redis-projection.md) | Leaderboards: Postgres as source of truth, Redis as a rebuildable projection | Accepted |
 | [0007](0007-server-validated-score-submission.md) | Server-validated score submission, and what it cannot prevent | Accepted |
+| [0008](0008-virtual-economy-without-double-spending.md) | Virtual economy: idempotent purchases, optimistic concurrency and a ledger | Accepted |
