@@ -16,6 +16,7 @@ builder.Services.AddSingleton(TimeProvider.System);
 
 builder.Services.AddJwtAuthentication();
 builder.Services.AddLiveforgeRateLimiting();
+builder.Services.AddPlayerRateLimiting();
 builder.Services.AddOutputCache();
 builder.Services.AddProblemDetails();
 builder.Services.ConfigureHttpJsonOptions(options =>
@@ -47,6 +48,7 @@ app.MapJwksEndpoint();
 app.MapAuthEndpoints();
 app.MapPlayerEndpoints();
 app.MapLeaderboardEndpoints();
+app.MapMatchEndpoints();
 
 await app.RunAsync();
 

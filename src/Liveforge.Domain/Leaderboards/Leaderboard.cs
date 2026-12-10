@@ -7,13 +7,15 @@ public sealed class Leaderboard
 {
     public const int MaxNameLength = 64;
 
-    private Leaderboard(Guid id, LeaderboardKey key, string name, SortOrder sortOrder, ResetSchedule resetSchedule, DateTimeOffset createdAt)
+    private Leaderboard(
+        Guid id, LeaderboardKey key, string name, SortOrder sortOrder, ResetSchedule resetSchedule, ScoreRules rules, DateTimeOffset createdAt)
     {
         Id = id;
         Key = key;
         Name = name;
         SortOrder = sortOrder;
         ResetSchedule = resetSchedule;
+        Rules = rules;
         CreatedAt = createdAt;
     }
 
@@ -22,6 +24,7 @@ public sealed class Leaderboard
     {
         Key = null!;
         Name = null!;
+        Rules = null!;
     }
 
     public Guid Id { get; private set; }
@@ -34,10 +37,12 @@ public sealed class Leaderboard
 
     public ResetSchedule ResetSchedule { get; private set; }
 
+    public ScoreRules Rules { get; private set; }
+
     public DateTimeOffset CreatedAt { get; private set; }
 
     public static Result<Leaderboard> Create(
-        LeaderboardKey key, string? name, SortOrder sortOrder, ResetSchedule resetSchedule, DateTimeOffset now)
+        LeaderboardKey key, string? name, SortOrder sortOrder, ResetSchedule resetSchedule, DateTimeOffset now, ScoreRules? rules = null)
     {
         var trimmed = name?.Trim();
         if (string.IsNullOrEmpty(trimmed) || trimmed.Length > MaxNameLength)
@@ -45,7 +50,7 @@ public sealed class Leaderboard
             return LeaderboardErrors.InvalidName;
         }
 
-        return new Leaderboard(Guid.CreateVersion7(now), key, trimmed, sortOrder, resetSchedule, now);
+        return new Leaderboard(Guid.CreateVersion7(now), key, trimmed, sortOrder, resetSchedule, rules ?? ScoreRules.Default, now);
     }
 
     public SeasonWindow SeasonWindowAt(DateTimeOffset instant) => SeasonCalendar.WindowFor(ResetSchedule, instant);

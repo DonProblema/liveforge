@@ -44,9 +44,9 @@ internal sealed class LeaderboardsTestContext
     public CloseEndedSeasonsHandler CloseEndedSeasons() =>
         new(Seasons, Leaderboards, Entries, Rankings, Clock, NullLogger<CloseEndedSeasonsHandler>.Instance);
 
-    public Leaderboard AddLeaderboard(string key = "endless-run", SortOrder order = SortOrder.HigherIsBetter)
+    public Leaderboard AddLeaderboard(string key = "endless-run", SortOrder order = SortOrder.HigherIsBetter, ScoreRules? rules = null)
     {
-        var leaderboard = Leaderboard.Create(LeaderboardKey.Create(key).Value, key, order, ResetSchedule.Weekly, Clock.GetUtcNow()).Value;
+        var leaderboard = Leaderboard.Create(LeaderboardKey.Create(key).Value, key, order, ResetSchedule.Weekly, Clock.GetUtcNow(), rules).Value;
         Leaderboards.Add(leaderboard);
         return leaderboard;
     }

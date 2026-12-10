@@ -7,6 +7,8 @@ public enum ErrorType
     NotFound,
     Conflict,
     Unauthorized,
+    /// <summary>Well-formed, but the server refuses to accept it (e.g. an implausible score).</summary>
+    Unprocessable,
 }
 
 /// <summary>
@@ -25,4 +27,6 @@ public sealed record Error(string Code, string Description, ErrorType Type)
     public static Error Conflict(string code, string description) => new(code, description, ErrorType.Conflict);
 
     public static Error Unauthorized(string code, string description) => new(code, description, ErrorType.Unauthorized);
+
+    public static Error Unprocessable(string code, string description) => new(code, description, ErrorType.Unprocessable);
 }

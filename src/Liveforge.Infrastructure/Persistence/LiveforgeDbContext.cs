@@ -1,4 +1,5 @@
 using Liveforge.Domain.Leaderboards;
+using Liveforge.Domain.Matches;
 using Liveforge.Domain.Players;
 using Liveforge.Domain.Sessions;
 using Microsoft.EntityFrameworkCore;
@@ -24,6 +25,8 @@ public sealed class LiveforgeDbContext(DbContextOptions<LiveforgeDbContext> opti
     public DbSet<Season> Seasons => Set<Season>();
 
     public DbSet<ScoreEntry> ScoreEntries => Set<ScoreEntry>();
+
+    public DbSet<MatchSession> MatchSessions => Set<MatchSession>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
