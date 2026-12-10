@@ -15,6 +15,8 @@ namespace Liveforge.IntegrationTests;
 /// </summary>
 public sealed class LiveforgeApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
+    private readonly Lock _derivedFactoriesLock = new();
+
     private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:17-alpine").Build();
     private readonly RedisContainer _redis = new RedisBuilder("redis:7-alpine").Build();
 
@@ -49,6 +51,19 @@ public sealed class LiveforgeApiFactory : WebApplicationFactory<Program>, IAsync
     }
 
     public string RedisConnectionString => _redis.GetConnectionString();
+
+    /// <summary>
+    /// <see cref="WebApplicationFactory{TEntryPoint}.WithWebHostBuilder"/>, serialised. The base class records derived
+    /// factories in a list that is not thread-safe, and test classes run in parallel: concurrent calls could corrupt
+    /// it and make the fixture's disposal fail intermittently.
+    /// </summary>
+    public WebApplicationFactory<Program> WithSettings(Action<IWebHostBuilder> configure)
+    {
+        lock (_derivedFactoriesLock)
+        {
+            return WithWebHostBuilder(configure);
+        }
+    }
 
     public override async ValueTask DisposeAsync()
     {

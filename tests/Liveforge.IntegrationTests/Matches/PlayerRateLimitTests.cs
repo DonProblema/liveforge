@@ -10,7 +10,7 @@ public sealed class PlayerRateLimitTests(LiveforgeApiFactory factory)
     [Fact]
     public async Task StartingMatchesTooFast_Returns429PerPlayer_WithRetryAfter()
     {
-        await using var limited = factory.WithWebHostBuilder(builder => builder
+        await using var limited = factory.WithSettings(builder => builder
             .UseSetting("RateLimiting:Players:StartMatch:Burst", "2")
             .UseSetting("RateLimiting:Players:StartMatch:PermitsPerMinute", "1"));
         var accounts = new AccountsApi(limited.CreateClient());
@@ -33,8 +33,8 @@ public sealed class PlayerRateLimitTests(LiveforgeApiFactory factory)
         // signing key, so a token from one instance is valid on the other.
         using var signingKey = ECDsa.Create(ECCurve.NamedCurves.nistP256);
         var signingKeyPem = signingKey.ExportPkcs8PrivateKeyPem();
-        await using var instanceA = factory.WithWebHostBuilder(Limit);
-        await using var instanceB = factory.WithWebHostBuilder(Limit);
+        await using var instanceA = factory.WithSettings(Limit);
+        await using var instanceB = factory.WithSettings(Limit);
         var token = (await new AccountsApi(instanceA.CreateClient()).RegisterNewPlayerAsync()).AccessToken;
 
         (await new MatchesApi(instanceA.CreateClient(), token).StartAsync("endless-run")).StatusCode.ShouldBe(HttpStatusCode.Created);

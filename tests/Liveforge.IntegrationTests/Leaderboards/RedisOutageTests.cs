@@ -14,7 +14,7 @@ public sealed class RedisOutageTests(LiveforgeApiFactory factory)
     [Fact]
     public async Task WithRedisDown_ScoresAreStillRecordedAndRankingsServedFromPostgres()
     {
-        await using var noRedis = factory.WithWebHostBuilder(builder => builder.UseSetting(
+        await using var noRedis = factory.WithSettings(builder => builder.UseSetting(
             "ConnectionStrings:redis", "localhost:1,abortConnect=false,connectTimeout=200,syncTimeout=200,asyncTimeout=200"));
         var data = new LeaderboardTestData(noRedis.Services);
 
@@ -38,7 +38,7 @@ public sealed class RedisOutageTests(LiveforgeApiFactory factory)
     [Fact]
     public async Task WithRedisDown_RateLimitsFailOpen_AndMatchesCanStillBePlayed()
     {
-        await using var noRedis = factory.WithWebHostBuilder(builder => builder.UseSetting(
+        await using var noRedis = factory.WithSettings(builder => builder.UseSetting(
             "ConnectionStrings:redis", "localhost:1,abortConnect=false,connectTimeout=200,syncTimeout=200,asyncTimeout=200"));
         var tokens = await new AccountsApi(noRedis.CreateClient()).RegisterNewPlayerAsync();
 
