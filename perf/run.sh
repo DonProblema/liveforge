@@ -55,7 +55,11 @@ K6_EXIT=${PIPESTATUS[0]}
 set -e
 
 echo "==> Consistency checks"
-"${COMPOSE[@]}" exec -T postgres psql -U postgres -d liveforge -p 55432 -q -f - < "$ROOT/perf/verify.sql" | tee -a "$RESULTS/$PROFILE-$STAMP.txt"
+set +e
+"${COMPOSE[@]}" exec -T postgres psql -U postgres -d liveforge -p 55432 -q -v ON_ERROR_STOP=1 -f - \
+  < "$ROOT/perf/verify.sql" 2>&1 | tee -a "$RESULTS/$PROFILE-$STAMP.txt"
+VERIFY_EXIT=${PIPESTATUS[0]}
+set -e
 
 kill "$STATS_PID" 2>/dev/null || true
 if [[ "$PROFILE" == "capacity" ]]; then
@@ -71,4 +75,8 @@ if [[ "${KEEP_STACK:-0}" != "1" ]]; then
   "${COMPOSE[@]}" down -v > /dev/null 2>&1
 fi
 
+if [[ "$VERIFY_EXIT" != "0" ]]; then
+  echo "==> Consistency checks FAILED" >&2
+  exit 3
+fi
 exit "$K6_EXIT"
