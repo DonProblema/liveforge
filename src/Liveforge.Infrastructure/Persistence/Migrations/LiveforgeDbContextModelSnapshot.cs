@@ -174,6 +174,79 @@ namespace Liveforge.Infrastructure.Persistence.Migrations
                     b.ToTable("seasons", "liveforge");
                 });
 
+            modelBuilder.Entity("Liveforge.Domain.Matches.MatchSession", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.Property<bool?>("IsPersonalBest")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_personal_best");
+
+                    b.Property<Guid>("LeaderboardId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("leaderboard_id");
+
+                    b.Property<Guid>("PlayerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("player_id");
+
+                    b.Property<string>("RejectionCode")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("rejection_code");
+
+                    b.Property<long?>("Score")
+                        .HasColumnType("bigint")
+                        .HasColumnName("score");
+
+                    b.Property<int?>("SeasonNumber")
+                        .HasColumnType("integer")
+                        .HasColumnName("season_number");
+
+                    b.Property<byte[]>("SigningKey")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("bytea")
+                        .HasColumnName("signing_key");
+
+                    b.Property<DateTimeOffset>("StartedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("started_at");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("status");
+
+                    b.Property<DateTimeOffset?>("SubmittedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("submitted_at");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_match_sessions");
+
+                    b.HasIndex("LeaderboardId")
+                        .HasDatabaseName("ix_match_sessions_leaderboard_id");
+
+                    b.HasIndex("PlayerId", "StartedAt")
+                        .HasDatabaseName("ix_match_sessions_player_id_started_at");
+
+                    b.ToTable("match_sessions", "liveforge");
+                });
+
             modelBuilder.Entity("Liveforge.Domain.Players.DeviceCredential", b =>
                 {
                     b.Property<Guid>("Id")
@@ -325,6 +398,72 @@ namespace Liveforge.Infrastructure.Persistence.Migrations
                     b.ToTable("refresh_tokens", "liveforge");
                 });
 
+            modelBuilder.Entity("Liveforge.Domain.Leaderboards.Leaderboard", b =>
+                {
+                    b.OwnsOne("Liveforge.Domain.Leaderboards.ScoreRules", "Rules", b1 =>
+                        {
+                            b1.Property<Guid>("LeaderboardId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("id");
+
+                            b1.Property<TimeSpan>("MaxMatchDuration")
+                                .HasColumnType("interval")
+                                .HasColumnName("rules_max_match_duration");
+
+                            b1.Property<long>("MaxScore")
+                                .HasColumnType("bigint")
+                                .HasColumnName("rules_max_score");
+
+                            b1.Property<double?>("MaxScorePerSecond")
+                                .HasColumnType("double precision")
+                                .HasColumnName("rules_max_score_per_second");
+
+                            b1.Property<TimeSpan>("MinMatchDuration")
+                                .HasColumnType("interval")
+                                .HasColumnName("rules_min_match_duration");
+
+                            b1.Property<long>("MinScore")
+                                .HasColumnType("bigint")
+                                .HasColumnName("rules_min_score");
+
+                            b1.Property<bool>("ScoreIsRunTimeMilliseconds")
+                                .HasColumnType("boolean")
+                                .HasColumnName("rules_score_is_run_time_milliseconds");
+
+                            b1.HasKey("LeaderboardId");
+
+                            b1.ToTable("leaderboards", "liveforge");
+
+                            b1.WithOwner()
+                                .HasForeignKey("LeaderboardId")
+                                .HasConstraintName("fk_leaderboards_leaderboards_id");
+
+                            b1.HasData(
+                                new
+                                {
+                                    LeaderboardId = new Guid("019ad7a0-0000-7000-8000-000000000001"),
+                                    MaxMatchDuration = new TimeSpan(0, 1, 0, 0, 0),
+                                    MaxScore = 10000000L,
+                                    MaxScorePerSecond = 2000.0,
+                                    MinMatchDuration = new TimeSpan(0, 0, 0, 15, 0),
+                                    MinScore = 0L,
+                                    ScoreIsRunTimeMilliseconds = false
+                                },
+                                new
+                                {
+                                    LeaderboardId = new Guid("019ad7a0-0000-7000-8000-000000000002"),
+                                    MaxMatchDuration = new TimeSpan(0, 1, 0, 0, 0),
+                                    MaxScore = 3600000L,
+                                    MinMatchDuration = new TimeSpan(0, 0, 0, 20, 0),
+                                    MinScore = 20000L,
+                                    ScoreIsRunTimeMilliseconds = true
+                                });
+                        });
+
+                    b.Navigation("Rules")
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Liveforge.Domain.Leaderboards.ScoreEntry", b =>
                 {
                     b.HasOne("Liveforge.Domain.Players.Player", null)
@@ -350,6 +489,23 @@ namespace Liveforge.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_seasons_leaderboards_leaderboard_id");
+                });
+
+            modelBuilder.Entity("Liveforge.Domain.Matches.MatchSession", b =>
+                {
+                    b.HasOne("Liveforge.Domain.Leaderboards.Leaderboard", null)
+                        .WithMany()
+                        .HasForeignKey("LeaderboardId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_match_sessions_leaderboards_leaderboard_id");
+
+                    b.HasOne("Liveforge.Domain.Players.Player", null)
+                        .WithMany()
+                        .HasForeignKey("PlayerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_match_sessions_players_player_id");
                 });
 
             modelBuilder.Entity("Liveforge.Domain.Players.DeviceCredential", b =>

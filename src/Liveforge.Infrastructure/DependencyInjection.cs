@@ -42,6 +42,7 @@ public static class DependencyInjection
         builder.Services.AddScoped<ISeasonRepository, SeasonRepository>();
         builder.Services.AddScoped<IScoreEntryStore, ScoreEntryStore>();
         builder.Services.AddScoped<IRankingStore, RedisRankingStore>();
+        builder.Services.AddScoped<IMatchSessionRepository, MatchSessionRepository>();
         builder.Services.AddOptions<SeasonRolloverOptions>()
             .BindConfiguration(SeasonRolloverOptions.SectionName)
             .ValidateDataAnnotations()
