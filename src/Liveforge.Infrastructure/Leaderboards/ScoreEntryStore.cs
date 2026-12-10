@@ -12,25 +12,30 @@ namespace Liveforge.Infrastructure.Leaderboards;
 /// </summary>
 internal sealed class ScoreEntryStore(LiveforgeDbContext dbContext) : IScoreEntryStore
 {
-    public async Task<bool> SubmitBestAsync(
+    public async Task<ScoreWrite> SubmitBestAsync(
         Season season, SortOrder sortOrder, Guid playerId, long score, DateTimeOffset achievedAt, CancellationToken cancellationToken)
     {
         // - Inserts the first score, or replaces the stored one only if the new one is strictly better
         //   (ties keep the earlier score), in a single statement: no lost updates between concurrent submissions.
         // - Reads the season row FOR SHARE: while CloseSeasonAsync holds it, the insert waits, and once the season
         //   is closed the insert matches no row. No score can slip into a season after its final ranks are written.
-        var rows = await dbContext.Database.ExecuteSqlRawAsync(
-            Statements[sortOrder].SubmitBest,
-            [
+        // - Reports whether the season was active, so "closed" and "not an improvement" are told apart here.
+        // Not composed with LINQ operators: EF would wrap it in a subquery, which a data-modifying CTE cannot be.
+        var rows = await dbContext.Database.SqlQueryRaw<SubmitBestRow>(
+                Statements[sortOrder].SubmitBest,
                 new NpgsqlParameter("season_id", season.Id),
                 new NpgsqlParameter("player_id", playerId),
                 new NpgsqlParameter("score", score),
-                new NpgsqlParameter("achieved_at", achievedAt),
-            ],
-            cancellationToken);
+                new NpgsqlParameter("achieved_at", achievedAt))
+            .ToListAsync(cancellationToken);
 
-        return rows == 1;
+        var row = rows[0];
+        return row.Active == 0 ? ScoreWrite.SeasonClosed
+            : row.Written == 1 ? ScoreWrite.Improved
+            : ScoreWrite.NotImproved;
     }
+
+    private sealed record SubmitBestRow(int Active, int Written);
 
     public async Task<IReadOnlyList<RankedEntry>> GetRangeAsync(
         Season season, SortOrder sortOrder, int offset, int count, CancellationToken cancellationToken) =>
@@ -106,14 +111,18 @@ internal sealed class ScoreEntryStore(LiveforgeDbContext dbContext) : IScoreEntr
 
             return new RankingStatements(
                 SubmitBest: $"""
-                    INSERT INTO liveforge.score_entries AS e (season_id, player_id, score, achieved_at)
-                    SELECT s.id, @player_id, @score, @achieved_at
-                    FROM liveforge.seasons s
-                    WHERE s.id = @season_id AND s.status = 'Active'
-                    FOR SHARE OF s
-                    ON CONFLICT (season_id, player_id) DO UPDATE
-                        SET score = EXCLUDED.score, achieved_at = EXCLUDED.achieved_at
-                        WHERE EXCLUDED.score {better} e.score
+                    WITH active AS (
+                        SELECT s.id FROM liveforge.seasons s
+                        WHERE s.id = @season_id AND s.status = 'Active'
+                        FOR SHARE OF s),
+                    written AS (
+                        INSERT INTO liveforge.score_entries AS e (season_id, player_id, score, achieved_at)
+                        SELECT id, @player_id, @score, @achieved_at FROM active
+                        ON CONFLICT (season_id, player_id) DO UPDATE
+                            SET score = EXCLUDED.score, achieved_at = EXCLUDED.achieved_at
+                            WHERE EXCLUDED.score {better} e.score
+                        RETURNING 1)
+                    SELECT (SELECT count(*) FROM active)::int AS active, (SELECT count(*) FROM written)::int AS written
                     """,
                 GetRange: $"""
                     SELECT ranked.rank, ranked.player_id, ranked.score

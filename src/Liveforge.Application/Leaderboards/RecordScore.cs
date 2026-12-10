@@ -57,9 +57,15 @@ public sealed partial class RecordScoreHandler(
             return LeaderboardErrors.SeasonClosed;
         }
 
-        var isPersonalBest = await entries.SubmitBestAsync(
+        var written = await entries.SubmitBestAsync(
             season, leaderboard.SortOrder, command.PlayerId, command.Score, command.AchievedAt, cancellationToken);
+        if (written == ScoreWrite.SeasonClosed)
+        {
+            // Closed after our read of the season: the database is the authority.
+            return LeaderboardErrors.SeasonClosed;
+        }
 
+        var isPersonalBest = written == ScoreWrite.Improved;
         if (isPersonalBest)
         {
             await ProjectToRankingStoreAsync(leaderboard, season, command, cancellationToken);
