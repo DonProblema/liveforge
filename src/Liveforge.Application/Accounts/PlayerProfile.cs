@@ -4,10 +4,11 @@ using Liveforge.Domain.Players;
 
 namespace Liveforge.Application.Accounts;
 
-public sealed record PlayerProfile(Guid Id, string DisplayName, string AvatarId, DateTimeOffset CreatedAt, string? Email)
+public sealed record PlayerProfile(
+    Guid Id, string DisplayName, string AvatarId, DateTimeOffset CreatedAt, string? Email, bool IsGuest)
 {
     public static PlayerProfile From(Player player) =>
-        new(player.Id, player.DisplayName.Value, player.AvatarId.Value, player.CreatedAt, player.Email?.Value);
+        new(player.Id, player.DisplayName.Value, player.AvatarId.Value, player.CreatedAt, player.Email?.Value, player.IsGuest);
 }
 
 public sealed class GetPlayerProfileHandler(IPlayerRepository players)

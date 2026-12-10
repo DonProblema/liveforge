@@ -24,6 +24,8 @@ internal sealed class AccountsTestContext
 
     public InMemoryRefreshTokens RefreshTokens { get; } = new();
 
+    public InMemoryDeviceCredentials Devices { get; } = new();
+
     public FakeUnitOfWork UnitOfWork { get; } = new();
 
     public FakePasswordHasher PasswordHasher { get; } = new();
@@ -38,6 +40,10 @@ internal sealed class AccountsTestContext
         new(RefreshTokens, Players, UnitOfWork, Clock, Sessions, NullLogger<RefreshSessionHandler>.Instance);
 
     public LogoutHandler Logout() => new(RefreshTokens, UnitOfWork, Clock);
+
+    public GuestLoginHandler GuestLogin() => new(Players, Devices, UnitOfWork, Clock, Sessions);
+
+    public LinkAccountHandler LinkAccount() => new(Players, PasswordHasher, UnitOfWork);
 
     public async Task<AuthTokens> RegisterAsync(string email = "ana@example.com", string password = "correct horse battery")
     {
@@ -73,6 +79,16 @@ internal sealed class InMemoryRefreshTokens : IRefreshTokenRepository
         Task.FromResult<IReadOnlyList<RefreshToken>>(Items.Where(t => t.FamilyId == familyId && !t.IsRevoked).ToList());
 
     public void Add(RefreshToken token) => Items.Add(token);
+}
+
+internal sealed class InMemoryDeviceCredentials : IDeviceCredentialRepository
+{
+    public List<DeviceCredential> Items { get; } = [];
+
+    public Task<DeviceCredential?> GetByDeviceIdAsync(DeviceId deviceId, CancellationToken cancellationToken) =>
+        Task.FromResult(Items.SingleOrDefault(d => d.DeviceId == deviceId));
+
+    public void Add(DeviceCredential credential) => Items.Add(credential);
 }
 
 internal sealed class FakeUnitOfWork : IUnitOfWork

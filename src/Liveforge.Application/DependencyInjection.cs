@@ -19,6 +19,8 @@ public static class DependencyInjection
         services.AddScoped<LoginPlayerHandler>();
         services.AddScoped<RefreshSessionHandler>();
         services.AddScoped<LogoutHandler>();
+        services.AddScoped<GuestLoginHandler>();
+        services.AddScoped<LinkAccountHandler>();
         services.AddScoped<GetPlayerProfileHandler>();
         services.AddScoped<UpdatePlayerProfileHandler>();
 
