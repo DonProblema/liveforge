@@ -1,5 +1,6 @@
 using Liveforge.Application.Accounts;
 using Liveforge.Application.Leaderboards;
+using Liveforge.Application.Matches;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Liveforge.Application;
@@ -34,6 +35,10 @@ public static class DependencyInjection
         services.AddScoped<GetLeaderboardHandler>();
         services.AddScoped<GetPlayerStandingHandler>();
         services.AddScoped<CloseEndedSeasonsHandler>();
+
+        // Matches
+        services.AddScoped<StartMatchHandler>();
+        services.AddScoped<SubmitScoreHandler>();
 
         return services;
     }

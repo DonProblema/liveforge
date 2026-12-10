@@ -4,7 +4,9 @@ using Liveforge.Domain.Leaderboards;
 
 namespace Liveforge.Application.Leaderboards;
 
-public sealed record CreateLeaderboardCommand(string? Key, string? Name, SortOrder SortOrder, ResetSchedule ResetSchedule);
+/// <param name="Rules">Plausibility limits for submitted scores; <see cref="ScoreRules.Default"/> when omitted.</param>
+public sealed record CreateLeaderboardCommand(
+    string? Key, string? Name, SortOrder SortOrder, ResetSchedule ResetSchedule, ScoreRules? Rules = null);
 
 /// <summary>Used by seeding and tests today; the admin panel (phase 2) will expose it.</summary>
 public sealed class CreateLeaderboardHandler(ILeaderboardRepository leaderboards, IUnitOfWork unitOfWork, TimeProvider timeProvider)
@@ -18,7 +20,7 @@ public sealed class CreateLeaderboardHandler(ILeaderboardRepository leaderboards
         }
 
         var now = timeProvider.GetUtcNow();
-        var leaderboard = Leaderboard.Create(key.Value, command.Name, command.SortOrder, command.ResetSchedule, now);
+        var leaderboard = Leaderboard.Create(key.Value, command.Name, command.SortOrder, command.ResetSchedule, now, command.Rules);
         if (!leaderboard.IsSuccess)
         {
             return leaderboard.Error;
