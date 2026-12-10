@@ -35,7 +35,13 @@ public sealed class LiveforgeApiFactory : WebApplicationFactory<Program>, IAsync
 
         // All TestServer requests share one "client IP"; keep the auth limit out of the way by default.
         builder.UseSetting("RateLimiting:Auth:PermitLimit", "10000");
+
+        // Tests share one database and close their own seasons explicitly; a background job closing
+        // "every ended season" would interfere across tests.
+        builder.UseSetting("Leaderboards:Rollover:Enabled", "false");
     }
+
+    public string RedisConnectionString => _redis.GetConnectionString();
 
     public override async ValueTask DisposeAsync()
     {
