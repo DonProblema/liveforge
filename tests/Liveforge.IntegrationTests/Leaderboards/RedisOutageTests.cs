@@ -1,5 +1,7 @@
 using System.Net.Http.Json;
 using Liveforge.Application.Leaderboards;
+using Liveforge.IntegrationTests.Accounts;
+using Liveforge.IntegrationTests.Matches;
 using Microsoft.AspNetCore.Hosting;
 
 namespace Liveforge.IntegrationTests.Leaderboards;
@@ -31,5 +33,17 @@ public sealed class RedisOutageTests(LiveforgeApiFactory factory)
         var healed = await factory.CreateClient().GetFromJsonAsync<LeaderboardPage>(
             $"/api/v1/leaderboards/{key}", LeaderboardTestData.Json, Ct);
         healed!.Entries.ShouldBe(page.Entries);
+    }
+
+    [Fact]
+    public async Task WithRedisDown_RateLimitsFailOpen_AndMatchesCanStillBePlayed()
+    {
+        await using var noRedis = factory.WithWebHostBuilder(builder => builder.UseSetting(
+            "ConnectionStrings:redis", "localhost:1,abortConnect=false,connectTimeout=200,syncTimeout=200,asyncTimeout=200"));
+        var tokens = await new AccountsApi(noRedis.CreateClient()).RegisterNewPlayerAsync();
+
+        var response = await new MatchesApi(noRedis.CreateClient(), tokens.AccessToken).StartAsync("endless-run");
+
+        response.StatusCode.ShouldBe(System.Net.HttpStatusCode.Created);
     }
 }

@@ -39,6 +39,13 @@ public sealed class LiveforgeApiFactory : WebApplicationFactory<Program>, IAsync
         // Tests share one database and close their own seasons explicitly; a background job closing
         // "every ended season" would interfere across tests.
         builder.UseSetting("Leaderboards:Rollover:Enabled", "false");
+
+        // Many tests play as the same kind of client; RateLimitTests lowers these to check the limiter itself.
+        foreach (var policy in new[] { "StartMatch", "SubmitScore" })
+        {
+            builder.UseSetting($"RateLimiting:Players:{policy}:Burst", "1000");
+            builder.UseSetting($"RateLimiting:Players:{policy}:PermitsPerMinute", "60000");
+        }
     }
 
     public string RedisConnectionString => _redis.GetConnectionString();

@@ -22,12 +22,12 @@ internal sealed class LeaderboardTestData(IServiceProvider services)
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-    public async Task<string> CreateLeaderboardAsync(SortOrder sortOrder = SortOrder.HigherIsBetter)
+    public async Task<string> CreateLeaderboardAsync(SortOrder sortOrder = SortOrder.HigherIsBetter, ScoreRules? rules = null)
     {
         var key = $"test-{Guid.NewGuid():N}"[..20];
         await using var scope = services.CreateAsyncScope();
         var result = await scope.ServiceProvider.GetRequiredService<CreateLeaderboardHandler>().HandleAsync(
-            new CreateLeaderboardCommand(key, "Test board", sortOrder, ResetSchedule.Weekly), Ct);
+            new CreateLeaderboardCommand(key, "Test board", sortOrder, ResetSchedule.Weekly, rules), Ct);
         result.IsSuccess.ShouldBeTrue();
         return key;
     }
