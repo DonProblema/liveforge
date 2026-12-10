@@ -31,6 +31,12 @@
   <ItemGroup Label="Security">
     <!-- Kept on the same version that Microsoft.AspNetCore.Authentication.JwtBearer 10.0.16 depends on. -->
     <PackageVersion Include="Microsoft.IdentityModel.JsonWebTokens" Version="8.19.2" />
+    <!--
+      Transitive (via Microsoft.IdentityModel.Tokens), pinned to a patched build: every IdentityModel 8.x release
+      still declares 10.0.2 as its minimum, which is affected by GHSA-jhxf-6qff-p2jg (high).
+      Remove this pin once IdentityModel depends on a fixed version.
+    -->
+    <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
   </ItemGroup>
   <ItemGroup Label="Service defaults / observability">
     <PackageVersion Include="Microsoft.Extensions.Http.Resilience" Version="10.11.1" />
