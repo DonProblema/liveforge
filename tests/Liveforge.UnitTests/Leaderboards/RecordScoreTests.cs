@@ -77,4 +77,19 @@ public sealed class RecordScoreTests
     {
         (await RecordAsync(Guid.CreateVersion7(), 1, key: "missing")).Error.ShouldBe(LeaderboardErrors.NotFound);
     }
+
+    [Fact]
+    public async Task SeasonClosedAfterItWasRead_IsReportedByTheWriteItself()
+    {
+        // The handler read (or a cache served) the season as active; the store, i.e. the database, knows better.
+        _context.AddLeaderboard();
+        var player = _context.AddPlayer("Ana");
+        await RecordAsync(player, 100);
+        _context.Entries.ClosedSeasons.Add(_context.Seasons.Items.Single().Id);
+
+        var result = await RecordAsync(player, 900);
+
+        result.Error.ShouldBe(LeaderboardErrors.SeasonClosed);
+        _context.Rankings.Records.ShouldBe(1);
+    }
 }

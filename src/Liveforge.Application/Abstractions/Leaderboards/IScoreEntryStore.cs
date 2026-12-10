@@ -2,6 +2,17 @@ using Liveforge.Domain.Leaderboards;
 
 namespace Liveforge.Application.Abstractions.Leaderboards;
 
+/// <summary>Outcome of <see cref="IScoreEntryStore.SubmitBestAsync"/>.</summary>
+public enum ScoreWrite
+{
+    /// <summary>First score of the player in the season, or better than the stored one.</summary>
+    Improved,
+    /// <summary>The stored score is as good or better, and was kept.</summary>
+    NotImproved,
+    /// <summary>The season is closed, so nothing was written.</summary>
+    SeasonClosed,
+}
+
 /// <summary>
 /// Best score per player and season, in Postgres: the system of record. Every query here can also answer
 /// ranking reads, which is what makes Redis optional for correctness.
@@ -10,10 +21,10 @@ public interface IScoreEntryStore
 {
     /// <summary>
     /// Stores the score if it is the player's first in the season or beats their best. Atomic, so concurrent
-    /// submissions from the same player can never replace a better score with a worse one.
+    /// submissions from the same player can never replace a better score with a worse one. The same statement checks
+    /// that the season is still active, so the answer never depends on a season read earlier (or cached) by the caller.
     /// </summary>
-    /// <returns><c>true</c> if the score became the player's new best.</returns>
-    Task<bool> SubmitBestAsync(Season season, SortOrder sortOrder, Guid playerId, long score, DateTimeOffset achievedAt, CancellationToken cancellationToken);
+    Task<ScoreWrite> SubmitBestAsync(Season season, SortOrder sortOrder, Guid playerId, long score, DateTimeOffset achievedAt, CancellationToken cancellationToken);
 
     Task<IReadOnlyList<RankedEntry>> GetRangeAsync(Season season, SortOrder sortOrder, int offset, int count, CancellationToken cancellationToken);
 

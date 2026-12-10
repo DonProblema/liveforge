@@ -8,7 +8,7 @@ public sealed class SigningKeyConfigurationTests(LiveforgeApiFactory factory)
     [Fact]
     public void Startup_InProductionWithoutSigningKey_FailsFast()
     {
-        using var production = factory.WithWebHostBuilder(builder => builder.UseEnvironment("Production"));
+        using var production = factory.WithSettings(builder => builder.UseEnvironment("Production"));
 
         var exception = Should.Throw<OptionsValidationException>(() => production.CreateClient());
 

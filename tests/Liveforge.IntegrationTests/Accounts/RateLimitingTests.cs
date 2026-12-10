@@ -8,7 +8,7 @@ public sealed class RateLimitingTests(LiveforgeApiFactory factory)
     [Fact]
     public async Task AuthEndpoints_BeyondTheLimit_Return429WithRetryAfter()
     {
-        await using var limited = factory.WithWebHostBuilder(builder =>
+        await using var limited = factory.WithSettings(builder =>
             builder.UseSetting("RateLimiting:Auth:PermitLimit", "3"));
         var api = new AccountsApi(limited.CreateClient());
 

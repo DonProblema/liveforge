@@ -113,8 +113,13 @@ internal sealed class InMemoryScoreEntries : IScoreEntryStore
 
     public int Reads { get; private set; }
 
-    public Task<bool> SubmitBestAsync(Season season, SortOrder sortOrder, Guid playerId, long score, DateTimeOffset achievedAt, CancellationToken cancellationToken)
+    public Task<ScoreWrite> SubmitBestAsync(Season season, SortOrder sortOrder, Guid playerId, long score, DateTimeOffset achievedAt, CancellationToken cancellationToken)
     {
+        if (ClosedSeasons.Contains(season.Id))
+        {
+            return Task.FromResult(ScoreWrite.SeasonClosed);
+        }
+
         var key = (season.Id, playerId);
         var better = !_best.TryGetValue(key, out var current)
             || (sortOrder == SortOrder.HigherIsBetter ? score > current.Score : score < current.Score);
@@ -123,7 +128,7 @@ internal sealed class InMemoryScoreEntries : IScoreEntryStore
             _best[key] = (score, achievedAt);
         }
 
-        return Task.FromResult(better);
+        return Task.FromResult(better ? ScoreWrite.Improved : ScoreWrite.NotImproved);
     }
 
     public Task<IReadOnlyList<RankedEntry>> GetRangeAsync(Season season, SortOrder sortOrder, int offset, int count, CancellationToken cancellationToken)

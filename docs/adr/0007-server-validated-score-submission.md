@@ -31,9 +31,10 @@ A score can only be submitted as the **result of a match the server started**.
    is an anti-cheat signal.
 4. **Exactly one result per match.** Accepting a result is saved with optimistic concurrency (Postgres `xmin`). Of
    several concurrent submissions for one match, only one succeeds; the rest get `409`.
-5. **Retries are safe.** Submitting the same result again returns the original outcome (`200`). If the server failed
-   after accepting the result but before recording it, the retry records it, with the original timestamp. The
-   best-score upsert is idempotent, so recording twice changes nothing.
+5. **Retries are safe.** Submitting the same result again returns the original outcome (`200`); only `rank` is read
+   live and can differ if other players moved in between (clarified after the load test showed it). If the server
+   failed after accepting the result but before recording it, the retry records it, with the original timestamp.
+   The best-score upsert is idempotent, so recording twice changes nothing.
 6. **Per-player rate limits** on starting matches and submitting results (`429` + `Retry-After`).
 
 ### Plausibility rules (per leaderboard)

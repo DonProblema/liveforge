@@ -11,7 +11,7 @@ concurrency, idempotency, observability and measured load.**
 It exists to show, in working code, how the systems that keep players connected are built and *why* they are built
 that way. The design decisions are written down as [ADRs](docs/adr/README.md).
 
-> 🚧 **Status:** MVP features done (accounts, seasonal leaderboards, server-validated scores, virtual economy). Next: load tests — see the [roadmap](#roadmap).
+> 🚧 **Status:** MVP features done and load-tested (accounts, seasonal leaderboards, server-validated scores, virtual economy). Next: deployment to Azure Container Apps — see the [roadmap](#roadmap).
 
 ## Architecture
 
@@ -108,7 +108,7 @@ POST /api/v1/matches/019b…/result
 200 { "score": 4200, "seasonNumber": 3, "isPersonalBest": true, "rank": 12, "bestScore": 4200 }
 ```
 
-Retrying the same result is safe and returns the same response. Implausible results get `422` with a stable code
+Retrying the same result is safe: it returns the same outcome (only `rank` is live and may have moved). Implausible results get `422` with a stable code
 (`matches.too_short`, `matches.score_rate_too_high`, …), and starting matches too fast gets `429` with `Retry-After`.
 
 ### Buying without double spending
@@ -133,7 +133,24 @@ xUnit v3 + Testcontainers + NetArchTest · k6 · GitHub Actions · Azure Contain
 
 ## Load test results
 
-_Not measured yet._ Numbers will be published here from real k6 runs, with the hardware and instance count used.
+One API instance with Postgres and Redis, on a single 4 vCPU / 15 GB VM that also runs k6, the load generator. Full
+methodology, raw output and findings: [docs/performance.md](docs/performance.md).
+
+| Scenario | Result |
+|---|---|
+| 1,000 concurrent players (browse, play signed matches, buy; retries included) | 0 errors · p95 < 8 ms on every endpoint |
+| Stepped throughput (open model) | **~5,800 req/s** with every p95 ≤ 55 ms and 0 errors (host CPU was the limit) |
+| Consistency after every run | 0 ledger mismatches · 0 double charges · 0 negative balances · 0 lost results |
+
+The tests also paid for themselves:
+
+- They found that every request read the leaderboard definition and season from Postgres. A per-instance cache cut p95
+  at ~3,800 req/s from 653 ms to 34 ms.
+- They exposed a race between a season closing and a score being written, now closed by the write itself.
+
+```bash
+perf/run.sh load       # or smoke | stress | capacity; needs Linux, .NET 10 SDK, Docker, k6
+```
 
 ## Design decisions
 
@@ -149,7 +166,8 @@ See [docs/adr](docs/adr/README.md). Upcoming ADRs cover horizontal scaling and d
 - [x] Seasonal leaderboards on Redis sorted sets (top N, my rank, ±5 around me), rebuilt from Postgres
 - [x] Server-validated score submission (signed match sessions, plausibility checks, Redis GCRA rate limiting)
 - [x] Virtual economy: wallet, inventory, store catalog, idempotent purchases, ledger
-- [ ] k6 load tests with published results
+- [x] k6 load tests with published results ([docs/performance.md](docs/performance.md))
+- [ ] Deployment to Azure Container Apps (shared signing key, migrations as a deploy step, autoscaling)
 
 **Phase 2**
 - [ ] Real-time with SignalR (overtaken notifications, live leaderboard, lobby presence) + Redis backplane

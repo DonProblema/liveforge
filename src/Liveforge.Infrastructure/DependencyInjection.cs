@@ -5,6 +5,7 @@ using Liveforge.Application.Abstractions.RateLimiting;
 using Liveforge.Infrastructure.Authentication;
 using Liveforge.Infrastructure.Leaderboards;
 using Liveforge.Infrastructure.Persistence;
+using Liveforge.Infrastructure.Persistence.Caching;
 using Liveforge.Infrastructure.Persistence.Repositories;
 using Liveforge.Infrastructure.RateLimiting;
 using Microsoft.EntityFrameworkCore;
@@ -40,8 +41,12 @@ public static class DependencyInjection
         builder.Services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
         builder.Services.AddScoped<IDeviceCredentialRepository, DeviceCredentialRepository>();
 
-        builder.Services.AddScoped<ILeaderboardRepository, LeaderboardRepository>();
-        builder.Services.AddScoped<ISeasonRepository, SeasonRepository>();
+        // Lookups that rarely change are cached per instance (decorators over the EF repositories).
+        builder.Services.AddMemoryCache();
+        builder.Services.AddScoped<LeaderboardRepository>();
+        builder.Services.AddScoped<ILeaderboardRepository, CachedLeaderboardRepository>();
+        builder.Services.AddScoped<SeasonRepository>();
+        builder.Services.AddScoped<ISeasonRepository, CachedSeasonRepository>();
         builder.Services.AddScoped<IScoreEntryStore, ScoreEntryStore>();
         builder.Services.AddScoped<IRankingStore, RedisRankingStore>();
         builder.Services.AddScoped<IMatchSessionRepository, MatchSessionRepository>();
