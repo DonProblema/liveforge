@@ -1,6 +1,8 @@
 using Liveforge.Application.Abstractions.Authentication;
+using Liveforge.Application.Abstractions.Leaderboards;
 using Liveforge.Application.Abstractions.Persistence;
 using Liveforge.Infrastructure.Authentication;
+using Liveforge.Infrastructure.Leaderboards;
 using Liveforge.Infrastructure.Persistence;
 using Liveforge.Infrastructure.Persistence.Repositories;
 using Microsoft.EntityFrameworkCore;
@@ -35,6 +37,16 @@ public static class DependencyInjection
         builder.Services.AddScoped<IPlayerRepository, PlayerRepository>();
         builder.Services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
         builder.Services.AddScoped<IDeviceCredentialRepository, DeviceCredentialRepository>();
+
+        builder.Services.AddScoped<ILeaderboardRepository, LeaderboardRepository>();
+        builder.Services.AddScoped<ISeasonRepository, SeasonRepository>();
+        builder.Services.AddScoped<IScoreEntryStore, ScoreEntryStore>();
+        builder.Services.AddScoped<IRankingStore, RedisRankingStore>();
+        builder.Services.AddOptions<SeasonRolloverOptions>()
+            .BindConfiguration(SeasonRolloverOptions.SectionName)
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+        builder.Services.AddHostedService<SeasonRolloverService>();
 
         builder.Services.AddOptions<JwtOptions>()
             .BindConfiguration(JwtOptions.SectionName)
