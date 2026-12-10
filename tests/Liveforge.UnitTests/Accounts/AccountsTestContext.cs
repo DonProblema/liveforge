@@ -65,6 +65,10 @@ internal sealed class InMemoryPlayers : IPlayerRepository
     public Task<bool> EmailExistsAsync(Email email, CancellationToken cancellationToken) =>
         Task.FromResult(Items.Any(p => p.Email == email));
 
+    public Task<IReadOnlyDictionary<Guid, string>> GetDisplayNamesAsync(IReadOnlyCollection<Guid> playerIds, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyDictionary<Guid, string>>(
+            Items.Where(p => playerIds.Contains(p.Id)).ToDictionary(p => p.Id, p => p.DisplayName.Value));
+
     public void Add(Player player) => Items.Add(player);
 }
 
