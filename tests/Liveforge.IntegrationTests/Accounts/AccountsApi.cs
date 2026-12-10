@@ -23,6 +23,21 @@ internal sealed class AccountsApi(HttpClient client)
         return (await response.Content.ReadFromJsonAsync<AuthTokens>(Ct))!;
     }
 
+    public static string UniqueDeviceId() => $"device-{Guid.NewGuid():N}";
+
+    public Task<HttpResponseMessage> GuestLoginAsync(string deviceId, string? deviceSecret = null) =>
+        client.PostAsJsonAsync("/api/v1/auth/guest", new { deviceId, deviceSecret }, Ct);
+
+    public async Task<GuestSession> CreateGuestAsync()
+    {
+        var response = await GuestLoginAsync(UniqueDeviceId());
+        response.EnsureSuccessStatusCode();
+        return (await response.Content.ReadFromJsonAsync<GuestSession>(Ct))!;
+    }
+
+    public Task<HttpResponseMessage> LinkAsync(string accessToken, string email, string password = DefaultPassword) =>
+        SendAuthorizedAsync(HttpMethod.Post, "/api/v1/auth/link", accessToken, new { email, password });
+
     public Task<HttpResponseMessage> LoginAsync(string email, string password) =>
         client.PostAsJsonAsync("/api/v1/auth/login", new { email, password }, Ct);
 
