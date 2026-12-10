@@ -11,7 +11,7 @@ concurrency, idempotency, observability and measured load.**
 It exists to show, in working code, how the systems that keep players connected are built and *why* they are built
 that way. The design decisions are written down as [ADRs](docs/adr/README.md).
 
-> 🚧 **Status:** foundation, player accounts and seasonal leaderboards done. MVP features are being added — see the [roadmap](#roadmap).
+> 🚧 **Status:** foundation, player accounts, seasonal leaderboards and server-validated scores done. MVP features are being added — see the [roadmap](#roadmap).
 
 ## Architecture
 
@@ -76,12 +76,35 @@ Interactive reference (Scalar) at `/scalar`; OpenAPI document at `/openapi/v1.js
 | `GET /api/v1/leaderboards` | Available leaderboards (sort order, reset schedule) |
 | `GET /api/v1/leaderboards/{key}?top=10&season=N` | Top N of the current season, or of a past season |
 | `GET /api/v1/leaderboards/{key}/me?range=5` | My rank and score plus the players around me |
+| `POST /api/v1/matches` | Start a match on a leaderboard; returns the match id and its signing key |
+| `POST /api/v1/matches/{id}/result` | Submit the signed result; returns personal best and current rank |
 | `GET /.well-known/jwks.json` | Public key to verify access tokens (ES256) |
 
 How sessions, token rotation and reuse detection work: [ADR-0004](docs/adr/0004-authentication-and-sessions.md).
 Why a device id alone is not a credential: [ADR-0005](docs/adr/0005-guest-accounts-with-device-secrets.md).
 How rankings stay correct when Redis loses data, and how seasons close atomically:
 [ADR-0006](docs/adr/0006-leaderboards-postgres-truth-redis-projection.md).
+
+### Submitting a score
+
+Scores are accepted only as the result of a match the server started, once, signed with that match's key and within
+the mode's plausibility limits, measured against the duration the server itself observed
+([ADR-0007](docs/adr/0007-server-validated-score-submission.md) covers how, and what this cannot prevent).
+
+```http
+POST /api/v1/matches
+{ "leaderboard": "endless-run" }
+
+201 { "matchId": "019b…", "signingKey": "q3J…", "expiresAt": "…", "minDurationSeconds": 15 }
+
+POST /api/v1/matches/019b…/result
+{ "score": 4200, "signature": "<Base64Url(HMAC-SHA256(signingKey, \"{matchId:N}:4200\"))>" }
+
+200 { "score": 4200, "seasonNumber": 3, "isPersonalBest": true, "rank": 12, "bestScore": 4200 }
+```
+
+Retrying the same result is safe and returns the same response. Implausible results get `422` with a stable code
+(`matches.too_short`, `matches.score_rate_too_high`, …), and starting matches too fast gets `429` with `Retry-After`.
 
 ## Tech stack
 
@@ -94,8 +117,8 @@ _Not measured yet._ Numbers will be published here from real k6 runs, with the h
 
 ## Design decisions
 
-See [docs/adr](docs/adr/README.md). Upcoming ADRs cover: preventing double spending (idempotency + optimistic concurrency + ledger), server-side score validation and its
-limits, and horizontal scaling.
+See [docs/adr](docs/adr/README.md). Upcoming ADRs cover: preventing double spending (idempotency +
+optimistic concurrency + ledger) and horizontal scaling.
 
 ## Roadmap
 
@@ -104,7 +127,7 @@ limits, and horizontal scaling.
 - [x] Player accounts: email/password, ES256 JWT, rotating refresh tokens with reuse detection, profile
 - [x] Guest accounts (device id + device secret) and account linking
 - [x] Seasonal leaderboards on Redis sorted sets (top N, my rank, ±5 around me), rebuilt from Postgres
-- [ ] Server-validated score submission (match sessions, plausibility checks, rate limiting)
+- [x] Server-validated score submission (signed match sessions, plausibility checks, Redis GCRA rate limiting)
 - [ ] Virtual economy: wallet, inventory, store catalog, idempotent purchases, ledger
 - [ ] k6 load tests with published results
 
