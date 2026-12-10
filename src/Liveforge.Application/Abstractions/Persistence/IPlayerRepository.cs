@@ -10,5 +10,8 @@ public interface IPlayerRepository
 
     Task<bool> EmailExistsAsync(Email email, CancellationToken cancellationToken);
 
+    /// <summary>Display names for a page of leaderboard rows, in one query.</summary>
+    Task<IReadOnlyDictionary<Guid, string>> GetDisplayNamesAsync(IReadOnlyCollection<Guid> playerIds, CancellationToken cancellationToken);
+
     void Add(Player player);
 }

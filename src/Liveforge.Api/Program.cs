@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Liveforge.Api.Authentication;
 using Liveforge.Api.Common;
 using Liveforge.Api.Endpoints;
@@ -17,6 +18,8 @@ builder.Services.AddJwtAuthentication();
 builder.Services.AddLiveforgeRateLimiting();
 builder.Services.AddOutputCache();
 builder.Services.AddProblemDetails();
+builder.Services.ConfigureHttpJsonOptions(options =>
+    options.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddOpenApi(options => options.AddDocumentTransformer<BearerSecuritySchemeTransformer>());
 
 var app = builder.Build();
@@ -43,6 +46,7 @@ app.MapDefaultEndpoints();
 app.MapJwksEndpoint();
 app.MapAuthEndpoints();
 app.MapPlayerEndpoints();
+app.MapLeaderboardEndpoints();
 
 await app.RunAsync();
 

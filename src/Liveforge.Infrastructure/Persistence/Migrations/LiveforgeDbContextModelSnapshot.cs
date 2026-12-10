@@ -23,6 +23,157 @@ namespace Liveforge.Infrastructure.Persistence.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("Liveforge.Domain.Leaderboards.Leaderboard", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("key");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("ResetSchedule")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("reset_schedule");
+
+                    b.Property<string>("SortOrder")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("sort_order");
+
+                    b.HasKey("Id")
+                        .HasName("pk_leaderboards");
+
+                    b.HasIndex("Key")
+                        .IsUnique()
+                        .HasDatabaseName("ix_leaderboards_key");
+
+                    b.ToTable("leaderboards", "liveforge");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("019ad7a0-0000-7000-8000-000000000001"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Key = "endless-run",
+                            Name = "Endless Run",
+                            ResetSchedule = "Weekly",
+                            SortOrder = "HigherIsBetter"
+                        },
+                        new
+                        {
+                            Id = new Guid("019ad7a0-0000-7000-8000-000000000002"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Key = "time-trial",
+                            Name = "Time Trial",
+                            ResetSchedule = "Monthly",
+                            SortOrder = "LowerIsBetter"
+                        });
+                });
+
+            modelBuilder.Entity("Liveforge.Domain.Leaderboards.ScoreEntry", b =>
+                {
+                    b.Property<Guid>("SeasonId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("season_id");
+
+                    b.Property<Guid>("PlayerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("player_id");
+
+                    b.Property<DateTimeOffset>("AchievedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("achieved_at");
+
+                    b.Property<int?>("FinalRank")
+                        .HasColumnType("integer")
+                        .HasColumnName("final_rank");
+
+                    b.Property<long>("Score")
+                        .HasColumnType("bigint")
+                        .HasColumnName("score");
+
+                    b.HasKey("SeasonId", "PlayerId")
+                        .HasName("pk_score_entries");
+
+                    b.HasIndex("PlayerId")
+                        .HasDatabaseName("ix_score_entries_player_id");
+
+                    b.HasIndex("SeasonId", "Score")
+                        .HasDatabaseName("ix_score_entries_season_id_score");
+
+                    b.ToTable("score_entries", "liveforge");
+                });
+
+            modelBuilder.Entity("Liveforge.Domain.Leaderboards.Season", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset?>("ClosedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("closed_at");
+
+                    b.Property<DateTimeOffset>("EndsAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ends_at");
+
+                    b.Property<Guid>("LeaderboardId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("leaderboard_id");
+
+                    b.Property<int>("Number")
+                        .HasColumnType("integer")
+                        .HasColumnName("number");
+
+                    b.Property<DateTimeOffset>("OpenedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("opened_at");
+
+                    b.Property<DateTimeOffset>("StartsAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("starts_at");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("status");
+
+                    b.HasKey("Id")
+                        .HasName("pk_seasons");
+
+                    b.HasIndex("LeaderboardId", "Number")
+                        .IsUnique()
+                        .HasDatabaseName("ix_seasons_leaderboard_id_number");
+
+                    b.HasIndex("LeaderboardId", "StartsAt")
+                        .IsUnique()
+                        .HasDatabaseName("ix_seasons_leaderboard_id_starts_at");
+
+                    b.HasIndex("Status", "EndsAt")
+                        .HasDatabaseName("ix_seasons_status_ends_at");
+
+                    b.ToTable("seasons", "liveforge");
+                });
+
             modelBuilder.Entity("Liveforge.Domain.Players.DeviceCredential", b =>
                 {
                     b.Property<Guid>("Id")
@@ -172,6 +323,33 @@ namespace Liveforge.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_refresh_tokens_token_hash");
 
                     b.ToTable("refresh_tokens", "liveforge");
+                });
+
+            modelBuilder.Entity("Liveforge.Domain.Leaderboards.ScoreEntry", b =>
+                {
+                    b.HasOne("Liveforge.Domain.Players.Player", null)
+                        .WithMany()
+                        .HasForeignKey("PlayerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_score_entries_players_player_id");
+
+                    b.HasOne("Liveforge.Domain.Leaderboards.Season", null)
+                        .WithMany()
+                        .HasForeignKey("SeasonId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_score_entries_seasons_season_id");
+                });
+
+            modelBuilder.Entity("Liveforge.Domain.Leaderboards.Season", b =>
+                {
+                    b.HasOne("Liveforge.Domain.Leaderboards.Leaderboard", null)
+                        .WithMany()
+                        .HasForeignKey("LeaderboardId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_seasons_leaderboards_leaderboard_id");
                 });
 
             modelBuilder.Entity("Liveforge.Domain.Players.DeviceCredential", b =>

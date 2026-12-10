@@ -1,4 +1,5 @@
 using Liveforge.Application.Accounts;
+using Liveforge.Application.Leaderboards;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Liveforge.Application;
@@ -23,6 +24,16 @@ public static class DependencyInjection
         services.AddScoped<LinkAccountHandler>();
         services.AddScoped<GetPlayerProfileHandler>();
         services.AddScoped<UpdatePlayerProfileHandler>();
+
+        // Leaderboards
+        services.AddScoped<RankingReader>();
+        services.AddScoped<LeaderboardQueryContext>();
+        services.AddScoped<CreateLeaderboardHandler>();
+        services.AddScoped<ListLeaderboardsHandler>();
+        services.AddScoped<RecordScoreHandler>();
+        services.AddScoped<GetLeaderboardHandler>();
+        services.AddScoped<GetPlayerStandingHandler>();
+        services.AddScoped<CloseEndedSeasonsHandler>();
 
         return services;
     }
