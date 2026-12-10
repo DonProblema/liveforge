@@ -8,8 +8,11 @@
     <AnalysisLevel>latest-recommended</AnalysisLevel>
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
-    <!-- CS1591: missing XML docs on public members. Docs are written where they add value, not everywhere. -->
-    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <!--
+      CS1591: missing XML docs on public members. CS1573: some, but not all, parameters documented.
+      Docs are written where they add value, not everywhere.
+    -->
+    <NoWarn>$(NoWarn);CS1591;CS1573</NoWarn>
     <InvariantGlobalization>true</InvariantGlobalization>
   </PropertyGroup>
 </Project>
