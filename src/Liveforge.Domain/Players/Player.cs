@@ -1,3 +1,5 @@
+using Liveforge.Domain.Common;
+
 namespace Liveforge.Domain.Players;
 
 /// <summary>
@@ -36,6 +38,9 @@ public sealed class Player
 
     public bool HasCredentials => Email is not null && PasswordHash is not null;
 
+    /// <summary>A guest plays with a device credential only, until they link an email and password.</summary>
+    public bool IsGuest => !HasCredentials;
+
     public static Player Register(Email email, string passwordHash, DisplayName displayName, DateTimeOffset now)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(passwordHash);
@@ -45,6 +50,26 @@ public sealed class Player
             Email = email,
             PasswordHash = passwordHash,
         };
+    }
+
+    public static Player CreateGuest(DisplayName displayName, DateTimeOffset now) =>
+        new(Guid.CreateVersion7(now), displayName, now);
+
+    /// <summary>
+    /// Upgrades a guest to a full account. The player id, and therefore all progress, stays the same.
+    /// </summary>
+    public Result LinkCredentials(Email email, string passwordHash)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(passwordHash);
+
+        if (HasCredentials)
+        {
+            return PlayerErrors.AlreadyLinked;
+        }
+
+        Email = email;
+        PasswordHash = passwordHash;
+        return Result.Success();
     }
 
     public void Rename(DisplayName displayName) => DisplayName = displayName;
