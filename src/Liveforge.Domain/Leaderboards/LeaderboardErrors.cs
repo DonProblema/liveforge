@@ -15,6 +15,9 @@ public static class LeaderboardErrors
     public static readonly Error InvalidScore =
         Error.Validation("leaderboards.invalid_score", $"Scores must be between 0 and {RankingScore.MaxScore}.");
 
+    public static readonly Error InvalidScoreRules =
+        Error.Validation("leaderboards.invalid_score_rules", "The score rules are inconsistent (check ranges and durations).");
+
     public static readonly Error NotFound =
         Error.NotFound("leaderboards.not_found", "The leaderboard does not exist.");
 
