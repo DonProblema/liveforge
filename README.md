@@ -68,12 +68,15 @@ Interactive reference (Scalar) at `/scalar`; OpenAPI document at `/openapi/v1.js
 |----------|-------------|
 | `POST /api/v1/auth/register` | Create an account (email, password, display name) |
 | `POST /api/v1/auth/login` | Log in, returns access + refresh token |
+| `POST /api/v1/auth/guest` | Play as a guest with a device id (+ device secret after the first call) |
+| `POST /api/v1/auth/link` | Add email and password to a guest account, keeping its progress |
 | `POST /api/v1/auth/refresh` | Rotate the refresh token, returns a new pair |
 | `POST /api/v1/auth/logout` | End the current session |
 | `GET/PATCH /api/v1/players/me` | Read / update display name and avatar |
 | `GET /.well-known/jwks.json` | Public key to verify access tokens (ES256) |
 
 How sessions, token rotation and reuse detection work: [ADR-0004](docs/adr/0004-authentication-and-sessions.md).
+Why a device id alone is not a credential: [ADR-0005](docs/adr/0005-guest-accounts-with-device-secrets.md).
 
 ## Tech stack
 
@@ -95,7 +98,7 @@ limits, atomic season closing, and horizontal scaling.
 **MVP**
 - [x] Foundation: layered solution, Aspire, OpenTelemetry, CI, architecture and integration tests
 - [x] Player accounts: email/password, ES256 JWT, rotating refresh tokens with reuse detection, profile
-- [ ] Guest accounts (device ID) and account linking
+- [x] Guest accounts (device id + device secret) and account linking
 - [ ] Seasonal leaderboards on Redis sorted sets (top N, my rank, ±5 around me)
 - [ ] Server-validated score submission (match sessions, plausibility checks, rate limiting)
 - [ ] Virtual economy: wallet, inventory, store catalog, idempotent purchases, ledger
