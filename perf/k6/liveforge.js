@@ -43,10 +43,10 @@ function steps(rates) {
 
 const capacityScenarios = {
   // Reads: the cached top (what every results screen loads) and a player's own rank (always computed).
-  top_reads: { ...steps([500, 1000, 2000, 3000]), exec: 'readTop' },
-  rank_reads: { ...steps([100, 250, 500, 750]), exec: 'readMyRank' },
+  top_reads: { ...steps([500, 1000, 2000, 3000, 4500]), exec: 'readTop' },
+  rank_reads: { ...steps([100, 250, 500, 750, 1100]), exec: 'readMyRank' },
   // Writes: a new player signs in, opens the wallet and buys: 3 requests and a transaction per iteration.
-  purchases: { ...steps([25, 50, 100, 150]), exec: 'buyOnce' },
+  purchases: { ...steps([25, 50, 100, 150, 225]), exec: 'buyOnce' },
 };
 
 function ramp(target) {
@@ -70,9 +70,20 @@ export const options = {
         players: { ...ramp(profile.players), exec: 'play' },
         shoppers: { ...ramp(profile.shoppers), exec: 'shop' },
       },
+  // The capacity profile deliberately steps past the knee, so only errors gate it there;
+  // latency per step is reported by perf/analyze.py instead.
   thresholds: {
     http_req_failed: ['rate<0.01'],
     checks: ['rate>0.99'],
+    ...(profile.capacity ? {} : latencyThresholds()),
+    ...(profile.capacity ? {} : { idempotent_replays_ok: ['count>0'] }),
+  },
+  summaryTrendStats: ['avg', 'med', 'p(90)', 'p(95)', 'p(99)', 'max'],
+  setupTimeout: '1m',
+};
+
+function latencyThresholds() {
+  return {
     'http_req_duration{name:GET /leaderboards/{key}}': ['p(95)<100'],
     'http_req_duration{name:GET /leaderboards/{key}/me}': ['p(95)<150'],
     'http_req_duration{name:POST /matches}': ['p(95)<200'],
@@ -80,11 +91,8 @@ export const options = {
     'http_req_duration{name:POST /store/purchases}': ['p(95)<250'],
     'http_req_duration{name:GET /players/me/wallet}': ['p(95)<150'],
     'http_req_duration{name:POST /auth/guest}': ['p(95)<250'],
-    ...(profile.capacity ? {} : { idempotent_replays_ok: ['count>0'] }),
-  },
-  summaryTrendStats: ['avg', 'med', 'p(90)', 'p(95)', 'p(99)', 'max'],
-  setupTimeout: '1m',
-};
+  };
+}
 
 const replaysOk = new Counter('idempotent_replays_ok');
 const purchasesCompleted = new Counter('purchases_completed');
