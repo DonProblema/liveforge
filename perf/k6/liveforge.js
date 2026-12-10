@@ -186,9 +186,10 @@ export function play() {
     if (Math.random() < 0.1) {
       const retry = player.post(`/api/v1/matches/${match.matchId}/result`, body, 'POST /matches/{id}/result (retry)');
       // Same outcome; only the rank is live and may have moved if someone overtook the player meanwhile.
+      // Keys are sorted because the objects k6 parses do not keep the response's key order.
       const outcome = (r) => {
         const { rank, ...rest } = r.json();
-        return JSON.stringify(rest);
+        return JSON.stringify(rest, Object.keys(rest).sort());
       };
       if (check(retry, { 'result retry: same outcome': (r) => r.status === 200 && outcome(r) === outcome(submitted) })) {
         replaysOk.add(1);
