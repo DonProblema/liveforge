@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs a load test against a production-like local stack.
-#   perf/run.sh [smoke|load|stress]      (default: smoke)
-# Requires: .NET 10 SDK, Docker with compose, k6, openssl.
+#   perf/run.sh [smoke|load|stress|capacity]   (default: smoke)
+# Requires: Linux (host networking), .NET 10 SDK, Docker with compose, k6, openssl, python3.
 set -euo pipefail
 
 PROFILE="${1:-smoke}"
@@ -38,7 +38,7 @@ export K6_NO_USAGE_REPORT=true
 # Every 10 s: CPU and memory per container, and how busy the whole host is (k6 runs on it too).
 ( read -r _ u n s i rest < /proc/stat; prev_busy=$((u + n + s)); prev_total=$((u + n + s + i))
   while true; do
-    docker stats --no-stream --format '{{.Name}},{{.CPUPerc}},{{.MemUsage}}' | sed "s/^/$(date -u +%H:%M:%S),/"
+    docker stats --no-stream --format '{{.Name}},{{.CPUPerc}},{{.MemUsage}}' | grep '^liveforge-perf' | sed "s/^/$(date -u +%H:%M:%S),/"
     read -r _ u n s i rest < /proc/stat; busy=$((u + n + s)); total=$((u + n + s + i))
     echo "$(date -u +%H:%M:%S),host,$(( 100 * (busy - prev_busy) / (total - prev_total + 1) ))%,-"
     prev_busy=$busy; prev_total=$total
@@ -55,7 +55,7 @@ K6_EXIT=${PIPESTATUS[0]}
 set -e
 
 echo "==> Consistency checks"
-"${COMPOSE[@]}" exec -T postgres psql -U postgres -d liveforge -q -f - < "$ROOT/perf/verify.sql" | tee -a "$RESULTS/$PROFILE-$STAMP.txt"
+"${COMPOSE[@]}" exec -T postgres psql -U postgres -d liveforge -p 55432 -q -f - < "$ROOT/perf/verify.sql" | tee -a "$RESULTS/$PROFILE-$STAMP.txt"
 
 kill "$STATS_PID" 2>/dev/null || true
 if [[ "$PROFILE" == "capacity" ]]; then

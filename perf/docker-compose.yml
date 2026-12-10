@@ -1,28 +1,33 @@
 # Production-like stack for load tests: the API's release container image, Postgres and Redis.
 # Started by perf/run.sh, which also builds the image and applies migrations with the EF Core bundle.
+#
+# Every service uses the host network. A published port goes through Docker's userland proxy, which
+# adds a hop to every request and, at a few thousand requests per second, crashed mid-run. Nothing
+# like it sits between the API and its clients in production. Linux only, because of host networking.
 name: liveforge-perf
 
 services:
   postgres:
     image: postgres:17-alpine
+    network_mode: host
     environment:
       POSTGRES_PASSWORD: perf
       POSTGRES_DB: liveforge
-    command: ["postgres", "-c", "max_connections=200", "-c", "shared_buffers=512MB"]
-    ports: ["55432:5432"]
+    command: ["postgres", "-c", "port=55432", "-c", "max_connections=200", "-c", "shared_buffers=512MB"]
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d liveforge"]
+      test: ["CMD-SHELL", "pg_isready -U postgres -d liveforge -p 55432"]
       interval: 2s
       retries: 30
 
   redis:
     image: redis:7-alpine
+    network_mode: host
     # Rankings and rate limits are rebuildable/ephemeral (ADR-0006), so no persistence; never evict (ADR-0006).
-    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory-policy", "noeviction"]
-    ports: ["56379:6379"]
+    command: ["redis-server", "--port", "56379", "--save", "", "--appendonly", "no", "--maxmemory-policy", "noeviction"]
 
   api:
     image: liveforge-api:perf
+    network_mode: host
     depends_on:
       postgres:
         condition: service_healthy
@@ -30,9 +35,10 @@ services:
         condition: service_started
     environment:
       ASPNETCORE_ENVIRONMENT: Production
-      ConnectionStrings__liveforge: "Host=postgres;Database=liveforge;Username=postgres;Password=perf;Maximum Pool Size=100"
-      ConnectionStrings__redis: "redis:6379"
+      ASPNETCORE_HTTP_PORTS: "8080"
+      ConnectionStrings__liveforge: "Host=localhost;Port=55432;Database=liveforge;Username=postgres;Password=perf;Maximum Pool Size=100"
+      ConnectionStrings__redis: "localhost:56379"
       Auth__Jwt__SigningKeyPem: ${SIGNING_KEY_PEM:?run perf/run.sh, which generates a signing key}
       # Every virtual player comes from the load generator's single IP; the per-IP auth limit would block them.
       RateLimiting__Auth__PermitLimit: "10000"
-    ports: ["8080:8080"]
+      RateLimiting__Auth__Window: "00:00:01"
