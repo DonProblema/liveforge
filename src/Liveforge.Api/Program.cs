@@ -49,6 +49,7 @@ app.MapAuthEndpoints();
 app.MapPlayerEndpoints();
 app.MapLeaderboardEndpoints();
 app.MapMatchEndpoints();
+app.MapEconomyEndpoints();
 
 await app.RunAsync();
 
