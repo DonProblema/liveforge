@@ -1,0 +1,57 @@
+name: Load test
+
+# On demand only: a hosted runner is a noisy, shared 4-vCPU machine, good for "does every flow still work under load
+# and stay consistent", not for numbers worth publishing. Published numbers come from docs/performance.md.
+on:
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: k6 profile (see perf/k6/liveforge.js)
+        type: choice
+        options: [smoke, load, capacity]
+        default: smoke
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  K6_NO_USAGE_REPORT: true
+
+jobs:
+  k6:
+    name: k6 (${{ inputs.profile }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Restore .NET tools (dotnet-ef for the migrations bundle)
+        run: dotnet tool restore
+
+      - uses: grafana/setup-k6-action@v1
+        with:
+          k6-version: "1.4.2"
+
+      # Fails if a threshold fails or a consistency check is not 0.
+      - name: Run
+        run: perf/run.sh "${{ inputs.profile }}"
+
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: k6-${{ inputs.profile }}
+          path: |
+            perf/results
+            perf/.out/*.csv.gz
+          retention-days: 14
