@@ -11,7 +11,7 @@ concurrency, idempotency, observability and measured load.**
 It exists to show, in working code, how the systems that keep players connected are built and *why* they are built
 that way. The design decisions are written down as [ADRs](docs/adr/README.md).
 
-> 🚧 **Status:** foundation and player accounts done. MVP features are being added — see the [roadmap](#roadmap).
+> 🚧 **Status:** foundation, player accounts and seasonal leaderboards done. MVP features are being added — see the [roadmap](#roadmap).
 
 ## Architecture
 
@@ -73,10 +73,15 @@ Interactive reference (Scalar) at `/scalar`; OpenAPI document at `/openapi/v1.js
 | `POST /api/v1/auth/refresh` | Rotate the refresh token, returns a new pair |
 | `POST /api/v1/auth/logout` | End the current session |
 | `GET/PATCH /api/v1/players/me` | Read / update display name and avatar |
+| `GET /api/v1/leaderboards` | Available leaderboards (sort order, reset schedule) |
+| `GET /api/v1/leaderboards/{key}?top=10&season=N` | Top N of the current season, or of a past season |
+| `GET /api/v1/leaderboards/{key}/me?range=5` | My rank and score plus the players around me |
 | `GET /.well-known/jwks.json` | Public key to verify access tokens (ES256) |
 
 How sessions, token rotation and reuse detection work: [ADR-0004](docs/adr/0004-authentication-and-sessions.md).
 Why a device id alone is not a credential: [ADR-0005](docs/adr/0005-guest-accounts-with-device-secrets.md).
+How rankings stay correct when Redis loses data, and how seasons close atomically:
+[ADR-0006](docs/adr/0006-leaderboards-postgres-truth-redis-projection.md).
 
 ## Tech stack
 
@@ -89,9 +94,8 @@ _Not measured yet._ Numbers will be published here from real k6 runs, with the h
 
 ## Design decisions
 
-See [docs/adr](docs/adr/README.md). Upcoming ADRs cover: Redis vs. Postgres for rankings and how Redis is rebuilt,
-preventing double spending (idempotency + optimistic concurrency + ledger), server-side score validation and its
-limits, atomic season closing, and horizontal scaling.
+See [docs/adr](docs/adr/README.md). Upcoming ADRs cover: preventing double spending (idempotency + optimistic concurrency + ledger), server-side score validation and its
+limits, and horizontal scaling.
 
 ## Roadmap
 
@@ -99,7 +103,7 @@ limits, atomic season closing, and horizontal scaling.
 - [x] Foundation: layered solution, Aspire, OpenTelemetry, CI, architecture and integration tests
 - [x] Player accounts: email/password, ES256 JWT, rotating refresh tokens with reuse detection, profile
 - [x] Guest accounts (device id + device secret) and account linking
-- [ ] Seasonal leaderboards on Redis sorted sets (top N, my rank, ±5 around me)
+- [x] Seasonal leaderboards on Redis sorted sets (top N, my rank, ±5 around me), rebuilt from Postgres
 - [ ] Server-validated score submission (match sessions, plausibility checks, rate limiting)
 - [ ] Virtual economy: wallet, inventory, store catalog, idempotent purchases, ledger
 - [ ] k6 load tests with published results
