@@ -1,0 +1,110 @@
+
+
+  █ THRESHOLDS 
+
+    checks
+    ✓ 'rate>0.99' rate=100.00%
+
+    http_req_failed
+    ✓ 'rate<0.01' rate=0.00%
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 878350  2769.07416/s
+    checks_succeeded...: 100.00% 878350 out of 878350
+    checks_failed......: 0.00%   0 out of 878350
+
+    ✓ guest created
+    ✓ my rank: 200
+    ✓ top: 200
+    ✓ wallet: 200
+    ✓ purchase: 201
+
+    CUSTOM
+    purchases_completed............: 31498  99.300163/s
+
+    HTTP
+    http_req_duration..............: avg=4.64ms med=1.43ms p(90)=11.92ms p(95)=20.95ms p(99)=47.79ms max=317.99ms
+      { expected_response:true }...: avg=4.64ms med=1.43ms p(90)=11.92ms p(95)=20.95ms p(99)=47.79ms max=317.99ms
+    http_req_failed................: 0.00%  0 out of 878451
+    http_reqs......................: 878451 2769.392571/s
+
+    EXECUTION
+    dropped_iterations.............: 638    2.01135/s
+    iteration_duration.............: avg=5.09ms med=1.25ms p(90)=12.77ms p(95)=22.99ms p(99)=58.07ms max=391.27ms
+    iterations.....................: 815304 2570.316205/s
+    vus............................: 30     min=0           max=137
+    vus_max........................: 661    min=600         max=661
+
+    NETWORK
+    data_received..................: 1.2 GB 3.6 MB/s
+    data_sent......................: 215 MB 677 kB/s
+
+
+
+Wallets whose balance differs from the sum of their ledger (expected: 0)
+ inconsistent_wallets 
+----------------------
+                    0
+(1 row)
+
+Purchases without exactly one matching ledger debit (expected: 0)
+ purchases_without_single_debit 
+--------------------------------
+                              0
+(1 row)
+
+Negative balances (expected: 0)
+ negative_balances 
+-------------------
+                 0
+(1 row)
+
+Matches with a result but no leaderboard entry for their season (expected: 0)
+ submitted_but_unrecorded 
+--------------------------
+                        0
+(1 row)
+
+Totals
+ players | results_accepted | results_rejected | ranked_players | purchases | ledger_entries 
+---------+------------------+------------------+----------------+-----------+----------------
+   31548 |               50 |                0 |             50 |     31498 |          62996
+(1 row)
+
+step  endpoint                         req/s   p50 ms   p95 ms   p99 ms  failed
+   1  GET /leaderboards/{key}            470      0.3      0.6      3.9       0
+   1  GET /leaderboards/{key}/me          94      1.6      3.4     11.2       0
+   1  GET /players/me/wallet              23      2.1      3.5      6.4       0
+   1  POST /auth/guest                    23      2.0      4.1     11.4       0
+   1  POST /store/purchases               23      3.7      7.0     10.6       0
+   2  GET /leaderboards/{key}            887      0.3      0.6      2.6       0
+   2  GET /leaderboards/{key}/me         216      1.7      2.9      8.5       0
+   2  GET /players/me/wallet              44      2.2      3.0      5.7       0
+   2  POST /auth/guest                    44      2.1      2.9      7.5       0
+   2  POST /store/purchases               44      3.9      5.6     10.8       0
+   3  GET /leaderboards/{key}           1774      0.3      1.5      6.7       0
+   3  GET /leaderboards/{key}/me         443      2.1      7.2     18.8       0
+   3  GET /players/me/wallet              89      2.4      5.5     12.0       0
+   3  POST /auth/guest                    89      2.3      5.5     12.6       0
+   3  POST /store/purchases               89      4.3      9.7     17.7       0
+   4  GET /leaderboards/{key}           2774      0.5      4.2     11.0       0
+   4  GET /leaderboards/{key}/me         693      3.5     18.0     32.4       0
+   4  GET /players/me/wallet             139      3.3     10.2     19.7       0
+   4  POST /auth/guest                   139      3.2     11.4     20.6       0
+   4  POST /store/purchases              139      6.2     18.3     30.5       0
+   5  GET /leaderboards/{key}           4155      1.7     14.8     27.7       0
+   5  GET /leaderboards/{key}/me        1021     11.4     54.9     87.8       0
+   5  GET /players/me/wallet             208      7.7     30.4     48.8       0
+   5  POST /auth/guest                   208      7.6     31.1     48.8       0
+   5  POST /store/purchases              208     14.3     50.1     79.9       0
+   6  GET /leaderboards/{key}            269      2.0     10.6     20.2       0
+   6  GET /leaderboards/{key}/me          66     13.4     47.5     56.1       0
+   6  GET /players/me/wallet              14      9.9     23.8     32.9       0
+   6  POST /auth/guest                    13      9.7     25.2     36.6       0
+   6  POST /store/purchases               14     18.7     39.0     51.9       0
+liveforge-perf-api-1          153.8%
+liveforge-perf-postgres-1     119.1%
+liveforge-perf-redis-1          7.6%
+host                           93.0%

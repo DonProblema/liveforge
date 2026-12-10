@@ -1,0 +1,117 @@
+
+
+  █ THRESHOLDS 
+
+    checks
+    ✓ 'rate>0.99' rate=100.00%
+
+    http_req_duration{name:GET /leaderboards/{key}}
+    ✓ 'p(95)<100' p(95)=458.47µs
+
+    http_req_duration{name:GET /leaderboards/{key}/me}
+    ✓ 'p(95)<150' p(95)=2.55ms
+
+    http_req_duration{name:GET /players/me/wallet}
+    ✓ 'p(95)<150' p(95)=3.16ms
+
+    http_req_duration{name:POST /auth/guest}
+    ✓ 'p(95)<250' p(95)=4.02ms
+
+    http_req_duration{name:POST /matches}
+    ✓ 'p(95)<200' p(95)=2.78ms
+
+    http_req_duration{name:POST /matches/{id}/result}
+    ✓ 'p(95)<250' p(95)=7.13ms
+
+    http_req_duration{name:POST /store/purchases}
+    ✓ 'p(95)<250' p(95)=6.35ms
+
+    http_req_failed
+    ✓ 'rate<0.01' rate=0.00%
+
+    idempotent_replays_ok
+    ✓ 'count>0' count=1187
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 53202   147.753717/s
+    checks_succeeded...: 100.00% 53202 out of 53202
+    checks_failed......: 0.00%   0 out of 53202
+
+    ✓ top: 200
+    ✓ guest created
+    ✓ match: 201
+    ✓ offers: 200
+    ✓ wallet: 200
+    ✓ purchase: 201
+    ✓ purchase replay: same receipt, not charged
+    ✓ result: 200
+    ✓ my rank: 200
+    ✓ result retry: same outcome
+
+    CUSTOM
+    idempotent_replays_ok...................: 1187   3.296561/s
+    match_results_accepted..................: 2859   7.940075/s
+    personal_best_rate......................: 31.75% 908 out of 2859
+    purchases_completed.....................: 4557   12.655797/s
+
+    HTTP
+    http_req_duration.......................: avg=1.27ms   med=343.15µs p(90)=3.98ms   p(95)=4.76ms   p(99)=6.46ms  max=223.99ms
+      { expected_response:true }............: avg=1.27ms   med=343.15µs p(90)=3.98ms   p(95)=4.76ms   p(99)=6.46ms  max=223.99ms
+      { name:GET /leaderboards/{key} }......: avg=335.63µs med=296.54µs p(90)=403.31µs p(95)=458.47µs p(99)=1.15ms  max=117.68ms
+      { name:GET /leaderboards/{key}/me }...: avg=1.9ms    med=1.77ms   p(90)=2.29ms   p(95)=2.55ms   p(99)=4.41ms  max=90.82ms 
+      { name:GET /players/me/wallet }.......: avg=2.37ms   med=2.24ms   p(90)=2.87ms   p(95)=3.16ms   p(99)=4.14ms  max=39.75ms 
+      { name:POST /auth/guest }.............: avg=2.7ms    med=2.32ms   p(90)=3.38ms   p(95)=4.02ms   p(99)=6.68ms  max=223.99ms
+      { name:POST /matches }................: avg=1.92ms   med=1.72ms   p(90)=2.34ms   p(95)=2.78ms   p(99)=4.38ms  max=93.47ms 
+      { name:POST /matches/{id}/result }....: avg=4.97ms   med=4.65ms   p(90)=6.28ms   p(95)=7.13ms   p(99)=10.01ms max=101.66ms
+      { name:POST /store/purchases }........: avg=4.47ms   med=4.14ms   p(90)=5.66ms   p(95)=6.35ms   p(99)=9.1ms   max=130.76ms
+    http_req_failed.........................: 0.00%  0 out of 53203
+    http_reqs...............................: 53203  147.756494/s
+
+    EXECUTION
+    iteration_duration......................: avg=7.59s    med=5.81s    p(90)=8.89s    p(95)=27.2s    p(99)=40.59s  max=44.8s   
+    iterations..............................: 38392  106.623073/s
+    vus.....................................: 11     min=10          max=1000
+    vus_max.................................: 1000   min=1000        max=1000
+
+    NETWORK
+    data_received...........................: 59 MB  162 kB/s
+    data_sent...............................: 15 MB  43 kB/s
+
+
+
+Wallets whose balance differs from the sum of their ledger (expected: 0)
+ inconsistent_wallets 
+----------------------
+                    0
+(1 row)
+
+Purchases without exactly one matching ledger debit (expected: 0)
+ purchases_without_single_debit 
+--------------------------------
+                              0
+(1 row)
+
+Negative balances (expected: 0)
+ negative_balances 
+-------------------
+                 0
+(1 row)
+
+Matches with a result but no leaderboard entry for their season (expected: 0)
+ submitted_but_unrecorded 
+--------------------------
+                        0
+(1 row)
+
+Totals
+ players | results_accepted | results_rejected | ranked_players | purchases | ledger_entries 
+---------+------------------+------------------+----------------+-----------+----------------
+    1819 |             2859 |                0 |            300 |      4557 |           6076
+(1 row)
+
+liveforge-perf-api-1           43.7%
+liveforge-perf-postgres-1      16.0%
+liveforge-perf-redis-1          1.1%
+host                           25.0%
