@@ -1,3 +1,4 @@
+using Liveforge.Domain.Leaderboards;
 using Liveforge.Domain.Players;
 using Liveforge.Domain.Sessions;
 using Microsoft.EntityFrameworkCore;
@@ -17,6 +18,12 @@ public sealed class LiveforgeDbContext(DbContextOptions<LiveforgeDbContext> opti
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
 
     public DbSet<DeviceCredential> DeviceCredentials => Set<DeviceCredential>();
+
+    public DbSet<Leaderboard> Leaderboards => Set<Leaderboard>();
+
+    public DbSet<Season> Seasons => Set<Season>();
+
+    public DbSet<ScoreEntry> ScoreEntries => Set<ScoreEntry>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
