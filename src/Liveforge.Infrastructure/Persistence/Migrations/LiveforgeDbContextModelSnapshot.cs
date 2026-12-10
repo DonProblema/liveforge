@@ -23,6 +23,50 @@ namespace Liveforge.Infrastructure.Persistence.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("Liveforge.Domain.Players.DeviceCredential", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("DeviceId")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("device_id");
+
+                    b.Property<DateTimeOffset>("LastUsedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_used_at");
+
+                    b.Property<Guid>("PlayerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("player_id");
+
+                    b.Property<string>("SecretHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character(64)")
+                        .HasColumnName("secret_hash")
+                        .IsFixedLength();
+
+                    b.HasKey("Id")
+                        .HasName("pk_device_credentials");
+
+                    b.HasIndex("DeviceId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_device_credentials_device_id");
+
+                    b.HasIndex("PlayerId")
+                        .HasDatabaseName("ix_device_credentials_player_id");
+
+                    b.ToTable("device_credentials", "liveforge");
+                });
+
             modelBuilder.Entity("Liveforge.Domain.Players.Player", b =>
                 {
                     b.Property<Guid>("Id")
@@ -128,6 +172,16 @@ namespace Liveforge.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_refresh_tokens_token_hash");
 
                     b.ToTable("refresh_tokens", "liveforge");
+                });
+
+            modelBuilder.Entity("Liveforge.Domain.Players.DeviceCredential", b =>
+                {
+                    b.HasOne("Liveforge.Domain.Players.Player", null)
+                        .WithMany()
+                        .HasForeignKey("PlayerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_device_credentials_players_player_id");
                 });
 
             modelBuilder.Entity("Liveforge.Domain.Sessions.RefreshToken", b =>
