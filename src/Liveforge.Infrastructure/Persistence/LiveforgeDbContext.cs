@@ -1,3 +1,4 @@
+using Liveforge.Domain.Economy;
 using Liveforge.Domain.Leaderboards;
 using Liveforge.Domain.Matches;
 using Liveforge.Domain.Players;
@@ -27,6 +28,16 @@ public sealed class LiveforgeDbContext(DbContextOptions<LiveforgeDbContext> opti
     public DbSet<ScoreEntry> ScoreEntries => Set<ScoreEntry>();
 
     public DbSet<MatchSession> MatchSessions => Set<MatchSession>();
+
+    public DbSet<Wallet> Wallets => Set<Wallet>();
+
+    public DbSet<LedgerEntry> LedgerEntries => Set<LedgerEntry>();
+
+    public DbSet<StoreOffer> StoreOffers => Set<StoreOffer>();
+
+    public DbSet<InventoryItem> InventoryItems => Set<InventoryItem>();
+
+    public DbSet<Purchase> Purchases => Set<Purchase>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
