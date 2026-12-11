@@ -79,10 +79,22 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Publish image to GHCR
+      - name: Publish API image to GHCR
         run: |
           owner="${GITHUB_REPOSITORY_OWNER,,}"
           dotnet publish src/Liveforge.Api/Liveforge.Api.csproj -c Release /t:PublishContainer \
             -p:ContainerRegistry=ghcr.io \
             -p:ContainerRepository="${owner}/liveforge-api" \
             -p:ContainerImageTags='"${{ github.sha }};latest"'
+
+      # The database migrations job's image (deploy/migrator): the self-contained EF Core bundle, same commit.
+      - name: Publish migrations image to GHCR
+        run: |
+          owner="${GITHUB_REPOSITORY_OWNER,,}"
+          dotnet tool restore
+          dotnet ef migrations bundle --project src/Liveforge.Infrastructure \
+            --startup-project src/Liveforge.Infrastructure \
+            --self-contained -r linux-x64 -o deploy/migrator/efbundle
+          image="ghcr.io/${owner}/liveforge-migrator"
+          docker build -t "${image}:${{ github.sha }}" -t "${image}:latest" deploy/migrator
+          docker push --all-tags "${image}"
