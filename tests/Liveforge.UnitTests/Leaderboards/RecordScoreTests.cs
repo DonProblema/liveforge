@@ -1,3 +1,5 @@
+using Liveforge.Application.Abstractions.Leaderboards;
+using Liveforge.Application.Abstractions.Realtime;
 using Liveforge.Application.Leaderboards;
 using Liveforge.Domain.Common;
 using Liveforge.Domain.Leaderboards;
@@ -48,6 +50,57 @@ public sealed class RecordScoreTests
 
         result.Value.IsPersonalBest.ShouldBeTrue();
         _context.Entries.Ranked(_context.Seasons.Items.Single(), SortOrder.HigherIsBetter).ShouldHaveSingleItem().Score.ShouldBe(500);
+    }
+
+    [Fact]
+    public async Task ANewBestThatMovedTheRanking_IsPublishedForLiveNotifications()
+    {
+        _context.AddLeaderboard();
+        var player = _context.AddPlayer("Ana");
+        var overtaken = new RankedEntry(3, Guid.CreateVersion7(), 450);
+        var change = new RankChange(PreviousRank: 5, Rank: 2, [overtaken]);
+        _context.Rankings.NextChange = change;
+
+        await RecordAsync(player, 500);
+
+        _context.Events.Published.ShouldHaveSingleItem().ShouldBe(new PersonalBestRecorded("endless-run", 1, player, 500, change));
+    }
+
+    [Fact]
+    public async Task WhenTheRankingReportsNoMove_NothingIsPublished()
+    {
+        _context.AddLeaderboard();
+        _context.Rankings.NextChange = null; // not better in Redis, or the ranking is still loading
+
+        await RecordAsync(_context.AddPlayer("Ana"), 500);
+
+        _context.Events.Published.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task AScoreThatIsNotAPersonalBest_IsNotPublished()
+    {
+        _context.AddLeaderboard();
+        var player = _context.AddPlayer("Ana");
+        await RecordAsync(player, 500);
+        _context.Events.Published.Clear();
+        _context.Rankings.NextChange = new RankChange(1, 1, []);
+
+        await RecordAsync(player, 400);
+
+        _context.Events.Published.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task WhenRedisIsDown_NothingIsPublished()
+    {
+        _context.AddLeaderboard();
+        _context.Rankings.IsDown = true;
+        _context.Rankings.NextChange = new RankChange(null, 1, []);
+
+        (await RecordAsync(_context.AddPlayer("Ana"), 500)).IsSuccess.ShouldBeTrue();
+
+        _context.Events.Published.ShouldBeEmpty();
     }
 
     [Fact]

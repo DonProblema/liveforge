@@ -1,5 +1,6 @@
 using Liveforge.Application.Abstractions.Leaderboards;
 using Liveforge.Application.Abstractions.Persistence;
+using Liveforge.Application.Abstractions.Realtime;
 using Liveforge.Application.Leaderboards;
 using Liveforge.Domain.Leaderboards;
 using Liveforge.Domain.Players;
@@ -28,6 +29,8 @@ internal sealed class LeaderboardsTestContext
 
     public FakeRankingStore Rankings { get; }
 
+    public RecordingLeaderboardEvents Events { get; } = new();
+
     public InMemoryPlayers Players { get; } = new();
 
     public RankingReader Reader { get; }
@@ -35,7 +38,7 @@ internal sealed class LeaderboardsTestContext
     public LeaderboardQueryContext Query { get; }
 
     public RecordScoreHandler RecordScore() =>
-        new(Leaderboards, Seasons, Entries, Rankings, Clock, NullLogger<RecordScoreHandler>.Instance);
+        new(Leaderboards, Seasons, Entries, Rankings, Events, Clock, NullLogger<RecordScoreHandler>.Instance);
 
     public GetLeaderboardHandler GetLeaderboard() => new(Query);
 
@@ -204,4 +207,11 @@ internal sealed class FakeRankingStore(InMemoryScoreEntries source) : IRankingSt
             throw new RankingStoreUnavailableException("Redis is down (simulated).");
         }
     }
+}
+
+internal sealed class RecordingLeaderboardEvents : ILeaderboardEvents
+{
+    public List<PersonalBestRecorded> Published { get; } = [];
+
+    public void PersonalBestRecorded(PersonalBestRecorded recorded) => Published.Add(recorded);
 }
