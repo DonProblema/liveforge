@@ -11,7 +11,7 @@ concurrency, idempotency, observability and measured load.**
 It exists to show, in working code, how the systems that keep players connected are built and *why* they are built
 that way. The design decisions are written down as [ADRs](docs/adr/README.md).
 
-> 🚧 **Status:** MVP features done and load-tested (accounts, seasonal leaderboards, server-validated scores, virtual economy). Next: deployment to Azure Container Apps — see the [roadmap](#roadmap).
+> 🚧 **Status:** MVP done: accounts, seasonal leaderboards, server-validated scores and a virtual economy, load-tested and deployable to Azure Container Apps. Next: real-time with SignalR — see the [roadmap](#roadmap).
 
 ## Architecture
 
@@ -154,8 +154,9 @@ perf/run.sh load       # or smoke | stress | capacity; needs Linux, .NET 10 SDK,
 
 ## Design decisions
 
-See [docs/adr](docs/adr/README.md). Upcoming ADRs cover horizontal scaling and deployment
-(Azure Container Apps).
+See [docs/adr](docs/adr/README.md). Deployment to Azure Container Apps (private network, Key Vault, migrations as a
+deploy step, OIDC from GitHub Actions): [ADR-0009](docs/adr/0009-deployment-on-azure-container-apps.md) and
+[docs/deployment.md](docs/deployment.md).
 
 ## Roadmap
 
@@ -167,7 +168,7 @@ See [docs/adr](docs/adr/README.md). Upcoming ADRs cover horizontal scaling and d
 - [x] Server-validated score submission (signed match sessions, plausibility checks, Redis GCRA rate limiting)
 - [x] Virtual economy: wallet, inventory, store catalog, idempotent purchases, ledger
 - [x] k6 load tests with published results ([docs/performance.md](docs/performance.md))
-- [ ] Deployment to Azure Container Apps (shared signing key, migrations as a deploy step, autoscaling)
+- [x] Deployment to Azure Container Apps as code: Bicep, OIDC deploy workflow, migrations job ([docs/deployment.md](docs/deployment.md))
 
 **Phase 2**
 - [ ] Real-time with SignalR (overtaken notifications, live leaderboard, lobby presence) + Redis backplane

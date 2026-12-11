@@ -14,6 +14,7 @@ builder.AddInfrastructure();
 builder.Services.AddApplication();
 builder.Services.AddSingleton(TimeProvider.System);
 
+builder.Services.AddLiveforgeForwardedHeaders();
 builder.Services.AddJwtAuthentication();
 builder.Services.AddLiveforgeRateLimiting();
 builder.Services.AddPlayerRateLimiting();
@@ -30,6 +31,7 @@ if (app.Environment.IsDevelopment() || app.Environment.IsEnvironment("Testing"))
     await app.Services.MigrateDatabaseAsync();
 }
 
+app.UseLiveforgeForwardedHeaders();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 

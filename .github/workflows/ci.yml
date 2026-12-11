@@ -57,9 +57,27 @@ jobs:
           path: ./TestResults
           retention-days: 14
 
+  # The deployment templates (infra/, ADR-0009) are compiled and linted on every change; CI does not deploy.
+  validate-infra:
+    name: Validate Bicep templates
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build and lint
+        run: |
+          az bicep install
+          for template in infra/*.bicep; do
+            echo "::group::${template}"
+            az bicep build --file "$template" --stdout > /dev/null
+            az bicep lint --file "$template"
+            echo "::endgroup::"
+          done
+
   publish-image:
     name: Publish container image
-    needs: build-and-test
+    needs: [build-and-test, validate-infra]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -79,10 +97,22 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Publish image to GHCR
+      - name: Publish API image to GHCR
         run: |
           owner="${GITHUB_REPOSITORY_OWNER,,}"
           dotnet publish src/Liveforge.Api/Liveforge.Api.csproj -c Release /t:PublishContainer \
             -p:ContainerRegistry=ghcr.io \
             -p:ContainerRepository="${owner}/liveforge-api" \
             -p:ContainerImageTags='"${{ github.sha }};latest"'
+
+      # The database migrations job's image (deploy/migrator): the self-contained EF Core bundle, same commit.
+      - name: Publish migrations image to GHCR
+        run: |
+          owner="${GITHUB_REPOSITORY_OWNER,,}"
+          dotnet tool restore
+          dotnet ef migrations bundle --project src/Liveforge.Infrastructure \
+            --startup-project src/Liveforge.Infrastructure \
+            --self-contained -r linux-x64 -o deploy/migrator/efbundle
+          image="ghcr.io/${owner}/liveforge-migrator"
+          docker build -t "${image}:${{ github.sha }}" -t "${image}:latest" deploy/migrator
+          docker push --all-tags "${image}"
