@@ -1,0 +1,148 @@
+name: Deploy
+
+# Deploys a commit that CI already built and published to GHCR, to Azure Container Apps.
+# One-time Azure setup (identity, federated credential, variables): docs/deployment.md. Design: ADR-0009.
+on:
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: Commit on main to deploy (its images must exist in GHCR). Empty = the selected branch's head.
+        required: false
+        default: ""
+
+# Never two deploys at once, and never cancel one halfway (e.g. between migrations and the rollout).
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  id-token: write # OIDC: GitHub proves who it is to Azure; no Azure credential is stored in GitHub.
+
+env:
+  RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
+
+jobs:
+  deploy:
+    name: Deploy to Azure Container Apps
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    # Approvals and the secrets below live on this GitHub environment.
+    environment:
+      name: production
+      url: ${{ steps.api.outputs.url }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Resolve images
+        id: images
+        run: |
+          sha="${{ inputs.sha || github.sha }}"
+          owner="${GITHUB_REPOSITORY_OWNER,,}"
+          echo "api=ghcr.io/${owner}/liveforge-api:${sha}" >> "$GITHUB_OUTPUT"
+          echo "migrator=ghcr.io/${owner}/liveforge-migrator:${sha}" >> "$GITHUB_OUTPUT"
+
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Allow az extensions to install on demand
+        run: az config set extension.use_dynamic_install=yes_without_prompt
+
+      # 1. Network, Postgres, Redis, Key Vault, identity, Container Apps environment. Idempotent.
+      - name: Deploy platform
+        id: platform
+        env:
+          POSTGRES_ADMIN_PASSWORD: ${{ secrets.POSTGRES_ADMIN_PASSWORD }}
+        run: |
+          outputs=$(az deployment group create \
+            --resource-group "$RESOURCE_GROUP" \
+            --name "platform-${GITHUB_RUN_ID}" \
+            --template-file infra/platform.bicep \
+            --parameters postgresAdministratorPassword="$POSTGRES_ADMIN_PASSWORD" \
+                         deployerPrincipalId="${{ vars.AZURE_DEPLOYER_OBJECT_ID }}" \
+            --query properties.outputs --output json)
+          for key in environmentId identityId keyVaultName keyVaultUri; do
+            echo "${key}=$(jq -r ".${key}.value" <<< "$outputs")" >> "$GITHUB_OUTPUT"
+          done
+
+      # 2. The JWT signing key: created once, then kept, so tokens survive deploys. Never in the template or a log.
+      - name: Ensure the JWT signing key exists
+        env:
+          KEY_VAULT: ${{ steps.platform.outputs.keyVaultName }}
+        run: |
+          # Right after the first deploy the new role assignment can take a few minutes to apply.
+          for attempt in $(seq 1 20); do
+            if az keyvault secret list --vault-name "$KEY_VAULT" --query "[].name" -o tsv > "$RUNNER_TEMP/names"; then
+              break
+            fi
+            echo "Key Vault not readable yet (attempt ${attempt}); retrying in 15 s"
+            sleep 15
+          done
+          if grep -qx 'jwt-signing-key' "$RUNNER_TEMP/names"; then
+            echo "Signing key already exists: kept."
+            exit 0
+          fi
+          key_file="$RUNNER_TEMP/jwt-signing-key.pem"
+          (umask 077 && openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 -out "$key_file")
+          az keyvault secret set --vault-name "$KEY_VAULT" --name jwt-signing-key --file "$key_file" --output none
+          shred -u "$key_file"
+          echo "Signing key created."
+
+      # 3. Migrations run to completion before any new API code serves traffic (ADR-0009: expand, then contract).
+      - name: Deploy and run the migrations job
+        run: |
+          job=$(az deployment group create \
+            --resource-group "$RESOURCE_GROUP" \
+            --name "migrations-${GITHUB_RUN_ID}" \
+            --template-file infra/migrations-job.bicep \
+            --parameters image="${{ steps.images.outputs.migrator }}" \
+                         environmentId="${{ steps.platform.outputs.environmentId }}" \
+                         identityId="${{ steps.platform.outputs.identityId }}" \
+                         keyVaultUri="${{ steps.platform.outputs.keyVaultUri }}" \
+            --query properties.outputs.name.value --output tsv)
+          execution=$(az containerapp job start --resource-group "$RESOURCE_GROUP" --name "$job" --query name -o tsv)
+          echo "Started ${execution}"
+          for _ in $(seq 1 60); do
+            status=$(az containerapp job execution show --resource-group "$RESOURCE_GROUP" --name "$job" \
+              --job-execution-name "$execution" --query properties.status -o tsv)
+            echo "Migrations: ${status}"
+            case "$status" in
+              Succeeded) exit 0 ;;
+              Failed|Stopped|Degraded)
+                echo "::error::Migrations ${status}. The API was not updated. Logs: Container Apps job '${job}', execution '${execution}'."
+                exit 1 ;;
+            esac
+            sleep 10
+          done
+          echo "::error::Migrations did not finish in 10 minutes. The API was not updated."
+          exit 1
+
+      # 4. The new API revision. Single-revision mode: traffic moves once the new replicas pass their probes.
+      - name: Deploy API
+        id: api
+        run: |
+          fqdn=$(az deployment group create \
+            --resource-group "$RESOURCE_GROUP" \
+            --name "api-${GITHUB_RUN_ID}" \
+            --template-file infra/api.bicep \
+            --parameters image="${{ steps.images.outputs.api }}" \
+                         environmentId="${{ steps.platform.outputs.environmentId }}" \
+                         identityId="${{ steps.platform.outputs.identityId }}" \
+                         keyVaultUri="${{ steps.platform.outputs.keyVaultUri }}" \
+            --query properties.outputs.fqdn.value --output tsv)
+          echo "url=https://${fqdn}" >> "$GITHUB_OUTPUT"
+
+      # 5. The real thing answers: process up, then a read that goes through Postgres.
+      - name: Smoke test
+        env:
+          URL: ${{ steps.api.outputs.url }}
+        run: |
+          # Allows for a cold start when the app scales to zero.
+          curl --fail --silent --show-error --retry 10 --retry-delay 6 --retry-all-errors "$URL/alive"
+          curl --fail --silent --show-error --retry 5 --retry-delay 3 --retry-all-errors "$URL/api/v1/leaderboards" \
+            | jq -e 'length > 0' > /dev/null
+          echo "### Deployed ${{ steps.images.outputs.api }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "API: $URL (docs: $URL/scalar)" >> "$GITHUB_STEP_SUMMARY"
