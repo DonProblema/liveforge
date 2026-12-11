@@ -57,9 +57,27 @@ jobs:
           path: ./TestResults
           retention-days: 14
 
+  # The deployment templates (infra/, ADR-0009) are compiled and linted on every change; CI does not deploy.
+  validate-infra:
+    name: Validate Bicep templates
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build and lint
+        run: |
+          az bicep install
+          for template in infra/*.bicep; do
+            echo "::group::${template}"
+            az bicep build --file "$template" --stdout > /dev/null
+            az bicep lint --file "$template"
+            echo "::endgroup::"
+          done
+
   publish-image:
     name: Publish container image
-    needs: build-and-test
+    needs: [build-and-test, validate-infra]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
