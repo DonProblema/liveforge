@@ -79,7 +79,7 @@ public sealed partial class RecordScoreHandler(
     {
         try
         {
-            await rankings.RecordAsync(season, leaderboard.SortOrder, command.PlayerId, command.Score, command.AchievedAt, cancellationToken);
+            await rankings.RecordAsync(season, leaderboard.SortOrder, command.PlayerId, command.Score, command.AchievedAt, 0, cancellationToken);
         }
         catch (RankingStoreUnavailableException exception)
         {

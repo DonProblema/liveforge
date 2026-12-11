@@ -9,7 +9,16 @@ namespace Liveforge.Application.Abstractions.Leaderboards;
 /// </summary>
 public interface IRankingStore
 {
-    Task RecordAsync(Season season, SortOrder sortOrder, Guid playerId, long score, DateTimeOffset achievedAt, CancellationToken cancellationToken);
+    /// <summary>
+    /// Records a player's best score if it beats the one stored, and reports how the ranking moved.
+    /// </summary>
+    /// <param name="maxOvertaken">At most this many overtaken players are returned.</param>
+    /// <returns>
+    /// <c>null</c> when nothing moved (the stored score was as good) or when the ranking is not fully loaded yet,
+    /// so ranks would be wrong. The score is recorded either way.
+    /// </returns>
+    Task<RankChange?> RecordAsync(
+        Season season, SortOrder sortOrder, Guid playerId, long score, DateTimeOffset achievedAt, int maxOvertaken, CancellationToken cancellationToken);
 
     Task<IReadOnlyList<RankedEntry>> GetRangeAsync(Season season, SortOrder sortOrder, int offset, int count, CancellationToken cancellationToken);
 

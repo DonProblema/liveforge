@@ -167,11 +167,15 @@ internal sealed class FakeRankingStore(InMemoryScoreEntries source) : IRankingSt
 
     public List<Guid> RetiredSeasons { get; } = [];
 
-    public Task RecordAsync(Season season, SortOrder sortOrder, Guid playerId, long score, DateTimeOffset achievedAt, CancellationToken cancellationToken)
+    /// <summary>What the next <see cref="RecordAsync"/> reports; ranks are the real store's job (integration tests).</summary>
+    public RankChange? NextChange { get; set; }
+
+    public Task<RankChange?> RecordAsync(
+        Season season, SortOrder sortOrder, Guid playerId, long score, DateTimeOffset achievedAt, int maxOvertaken, CancellationToken cancellationToken)
     {
         ThrowIfDown();
         Records++;
-        return Task.CompletedTask;
+        return Task.FromResult(NextChange);
     }
 
     public Task<IReadOnlyList<RankedEntry>> GetRangeAsync(Season season, SortOrder sortOrder, int offset, int count, CancellationToken cancellationToken)

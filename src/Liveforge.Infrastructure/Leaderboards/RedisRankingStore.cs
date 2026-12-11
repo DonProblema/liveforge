@@ -26,9 +26,84 @@ internal sealed partial class RedisRankingStore(
 
     private IDatabase Db => redis.GetDatabase();
 
-    public Task RecordAsync(Season season, SortOrder sortOrder, Guid playerId, long score, DateTimeOffset achievedAt, CancellationToken cancellationToken) =>
-        Guard(() => Db.SortedSetAddAsync(
-            RankingKey(season), Member(playerId), RankingScore.Encode(sortOrder, score, achievedAt, season.StartsAt), OnlyIfBetter(sortOrder)));
+    /// <summary>
+    /// Write and rank in one script, so the "before" and "after" ranks and the overtaken players are one consistent
+    /// snapshot that no concurrent write can interleave with, at the cost of a single round trip.
+    /// <list type="number">
+    /// <item>Rank before (if the set is fully loaded; otherwise ranks would be wrong and the script only writes).</item>
+    /// <item><c>ZADD GT|LT CH</c>: only a better score changes anything.</item>
+    /// <item>Rank after. Whoever was at positions [after, before) is now one place lower: those were overtaken.
+    /// A newcomer overtakes everyone below, so the list is capped to the nearest few.</item>
+    /// </list>
+    /// Returns nil when nothing moved, or <c>{before or -1, after, member1, score1, member2, score2, ...}</c>.
+    /// Both keys share a hash tag, so this also runs on Redis Cluster.
+    /// </summary>
+    private const string RecordAndRankScript = """
+        local ranking, ready = KEYS[1], KEYS[2]
+        local member, encoded, maxOvertaken = ARGV[1], ARGV[2], tonumber(ARGV[4])
+        local higherIsBetter = ARGV[3] == '1'
+
+        local function rankOf(m)
+          if higherIsBetter then return redis.call('ZREVRANK', ranking, m) end
+          return redis.call('ZRANK', ranking, m)
+        end
+
+        local isReady = redis.call('EXISTS', ready) == 1
+        local before = false
+        if isReady then before = rankOf(member) end
+
+        local changed = redis.call('ZADD', ranking, higherIsBetter and 'GT' or 'LT', 'CH', encoded, member)
+        if changed == 0 or not isReady then return nil end
+
+        local after = rankOf(member)
+        local last = after + maxOvertaken
+        if before and before < last then last = before end
+
+        local result = { before or -1, after }
+        if last > after then
+          local overtaken
+          if higherIsBetter then
+            overtaken = redis.call('ZREVRANGE', ranking, after + 1, last, 'WITHSCORES')
+          else
+            overtaken = redis.call('ZRANGE', ranking, after + 1, last, 'WITHSCORES')
+          end
+          for _, value in ipairs(overtaken) do result[#result + 1] = value end
+        end
+        return result
+        """;
+
+    public Task<RankChange?> RecordAsync(
+        Season season, SortOrder sortOrder, Guid playerId, long score, DateTimeOffset achievedAt, int maxOvertaken, CancellationToken cancellationToken) =>
+        Guard(async () =>
+        {
+            var result = await Db.ScriptEvaluateAsync(
+                RecordAndRankScript,
+                [RankingKey(season), ReadyKey(season)],
+                [
+                    Member(playerId),
+                    RankingScore.Encode(sortOrder, score, achievedAt, season.StartsAt),
+                    sortOrder == SortOrder.HigherIsBetter ? 1 : 0,
+                    Math.Max(0, maxOvertaken),
+                ]);
+
+            if (result.IsNull)
+            {
+                return null;
+            }
+
+            var values = (RedisResult[])result!;
+            var before = (long)values[0];
+            var rank = (int)(long)values[1] + 1;
+
+            var overtaken = new List<RankedEntry>((values.Length - 2) / 2);
+            for (var i = 2; i + 1 < values.Length; i += 2)
+            {
+                var encodedScore = double.Parse(values[i + 1].ToString(), System.Globalization.CultureInfo.InvariantCulture);
+                overtaken.Add(new RankedEntry(rank + overtaken.Count + 1, ParseMember((RedisValue)values[i]), RankingScore.Decode(encodedScore)));
+            }
+
+            return new RankChange(before < 0 ? null : (int)before + 1, rank, overtaken);
+        });
 
     public Task<IReadOnlyList<RankedEntry>> GetRangeAsync(Season season, SortOrder sortOrder, int offset, int count, CancellationToken cancellationToken) =>
         Guard<IReadOnlyList<RankedEntry>>(async () =>
