@@ -9,6 +9,9 @@ namespace Liveforge.Api.Authentication;
 
 internal static class AuthenticationSetup
 {
+    /// <summary>SignalR hubs live under this path.</summary>
+    public const string HubPathPrefix = "/hubs";
+
     public static IServiceCollection AddJwtAuthentication(this IServiceCollection services)
     {
         services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
@@ -29,6 +32,22 @@ internal static class AuthenticationSetup
                     ValidAlgorithms = [SecurityAlgorithms.EcdsaSha256],
                     NameClaimType = JwtRegisteredClaimNames.Name,
                     ClockSkew = TimeSpan.FromSeconds(30),
+                };
+
+                // Browsers (and WebGL builds) cannot set headers on a WebSocket, so SignalR clients send the token
+                // as ?access_token=. Accept it there, and only on hub paths, where no other route could leak it.
+                bearer.Events = new JwtBearerEvents
+                {
+                    OnMessageReceived = context =>
+                    {
+                        if (context.HttpContext.Request.Path.StartsWithSegments(HubPathPrefix)
+                            && context.Request.Query.TryGetValue("access_token", out var token))
+                        {
+                            context.Token = token;
+                        }
+
+                        return Task.CompletedTask;
+                    },
                 };
             });
 
