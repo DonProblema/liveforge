@@ -7,7 +7,7 @@ namespace Liveforge.Application.Leaderboards;
 /// <summary>
 /// Closes every season whose window is over: freezes final ranks in Postgres (atomically, once) and lets the
 /// Redis ranking expire after a grace period. Run periodically by the rollover job on every instance.
-/// End-of-season rewards (phase 2) will hang off the final ranks written here.
+/// End-of-season prizes are granted from the final ranks written here (see <c>GrantSeasonPrizesHandler</c>).
 /// </summary>
 public sealed partial class CloseEndedSeasonsHandler(
     ISeasonRepository seasons,
