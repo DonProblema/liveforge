@@ -11,7 +11,7 @@ concurrency, idempotency, observability and measured load.**
 It exists to show, in working code, how the systems that keep players connected are built and *why* they are built
 that way. The design decisions are written down as [ADRs](docs/adr/README.md).
 
-> 🚧 **Status:** MVP done: accounts, seasonal leaderboards, server-validated scores and a virtual economy, load-tested and deployable to Azure Container Apps. Next: rewards (daily streaks, season prizes) — see the [roadmap](#roadmap).
+> 🚧 **Status:** MVP done: accounts, seasonal leaderboards, server-validated scores and a virtual economy, load-tested and deployable to Azure Container Apps. Phase 2 so far: live leaderboards over SignalR and rewards (daily streaks, season prizes). See the [roadmap](#roadmap).
 
 ## Architecture
 
@@ -83,6 +83,10 @@ Interactive reference (Scalar) at `/scalar`; OpenAPI document at `/openapi/v1.js
 | `GET /api/v1/players/me/wallet` | Balances (a new wallet starts with a welcome grant) |
 | `GET /api/v1/players/me/ledger?before=&limit=` | Every currency movement, newest first |
 | `GET /api/v1/players/me/inventory` | Items owned |
+| `GET /api/v1/rewards/daily` | Daily streak, whether today is claimed, what the next claim pays and when |
+| `POST /api/v1/rewards/daily/claim` | Claim today's reward (UTC days); claiming again returns the first claim, unpaid |
+| `GET /api/v1/rewards` | Reward inbox: unclaimed rewards such as end-of-season prizes |
+| `POST /api/v1/rewards/{id}/claim` | Pay a reward into the wallet; safe to retry |
 | `GET /.well-known/jwks.json` | Public key to verify access tokens (ES256) |
 
 ### Live leaderboards (SignalR)
@@ -141,6 +145,20 @@ charges nothing. Concurrent purchases cannot spend the same coins twice (optimis
 movement is in an append-only ledger that always sums to the balance, and the database refuses negative balances.
 How these layers fit together: [ADR-0008](docs/adr/0008-virtual-economy-without-double-spending.md).
 
+### Rewards, granted exactly once
+
+```http
+POST /api/v1/rewards/daily/claim
+
+200 { "streakDay": 7, "reward": { "amount": 500, "balanceAfter": 2150, "claimedNow": true, … }, "nextClaimAt": "2026-12-13T00:00:00+00:00" }
+```
+
+Consecutive UTC days build a streak on a weekly schedule (50 → 500 coins on day 7). A double tap or a retry returns the
+same claim with `Idempotent-Replayed: true`. When a season closes, the top 100 get prizes in their inbox
+(`GET /api/v1/rewards`) to claim. Every API instance runs the grant job, but a conditional update plus a unique
+(player, source) key mean a season pays out once, even across crashes. Each payout is a ledger entry pointing at its
+reward: [ADR-0011](docs/adr/0011-rewards-daily-streaks-and-season-prizes.md).
+
 ## Tech stack
 
 ASP.NET Core 10 (Minimal APIs) · EF Core 10 + PostgreSQL · Redis · SignalR · Aspire · OpenTelemetry ·
@@ -189,7 +207,7 @@ deploy step, OIDC from GitHub Actions): [ADR-0009](docs/adr/0009-deployment-on-a
 **Phase 2**
 - [x] Real-time with SignalR: live leaderboard and overtaken notifications, Redis backplane ([ADR-0010](docs/adr/0010-live-leaderboards-with-signalr.md))
 - [ ] Lobby presence (who is online)
-- [ ] Rewards: daily login streaks, end-of-season prizes
+- [x] Rewards: daily login streaks, end-of-season prizes in an inbox, paid exactly once ([ADR-0011](docs/adr/0011-rewards-daily-streaks-and-season-prizes.md))
 - [ ] Admin panel (catalog, seasons, audited balance adjustments)
 
 **Phase 3**

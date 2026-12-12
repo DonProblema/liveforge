@@ -37,6 +37,10 @@ The closed model: 1,000 virtual users, each a real player with think times, ramp
 | 30% | **Players**: sign in as a guest, start a match, play 16–40 s, submit a signed result, look at their rank. 10% of them resend the result, as a client would after a timeout |
 | 5% | **Shoppers**: sign in, browse the store, buy three offers. 20% replay a purchase with the same idempotency key |
 
+Since rewards were added (2026-12-12), shoppers also claim their daily reward first, and 20% double-tap it. The
+results on this page come from earlier runs; the new step was checked with the `smoke` profile (0 errors, every
+consistency check at 0 violations, including the two reward checks).
+
 Results ([raw output](../perf/results/load-20261210T194457Z.txt)):
 
 | Endpoint | p95 | Threshold |
