@@ -31,6 +31,8 @@ internal sealed class PlayerRateLimitOptions
     public PlayerRateLimitPolicyOptions SubmitScore { get; set; } = new() { Burst = 5, PermitsPerMinute = 20 };
 
     public PlayerRateLimitPolicyOptions Purchase { get; set; } = new() { Burst = 10, PermitsPerMinute = 30 };
+
+    public PlayerRateLimitPolicyOptions ClaimReward { get; set; } = new() { Burst = 10, PermitsPerMinute = 30 };
 }
 
 /// <summary>
@@ -46,7 +48,7 @@ internal static class PlayerRateLimiting
         services.AddOptions<PlayerRateLimitOptions>()
             .BindConfiguration(PlayerRateLimitOptions.SectionName)
             .Validate(
-                options => IsValid(options.StartMatch) && IsValid(options.SubmitScore) && IsValid(options.Purchase),
+                options => IsValid(options.StartMatch) && IsValid(options.SubmitScore) && IsValid(options.Purchase) && IsValid(options.ClaimReward),
                 "Player rate limits need Burst 1-1000 and PermitsPerMinute 1-60000.")
             .ValidateOnStart();
 
