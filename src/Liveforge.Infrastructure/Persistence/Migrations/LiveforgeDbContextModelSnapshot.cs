@@ -434,6 +434,10 @@ namespace Liveforge.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("opened_at");
 
+                    b.Property<DateTimeOffset?>("PrizesGrantedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("prizes_granted_at");
+
                     b.Property<DateTimeOffset>("StartsAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("starts_at");
@@ -446,6 +450,10 @@ namespace Liveforge.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_seasons");
+
+                    b.HasIndex("Status")
+                        .HasDatabaseName("ix_seasons_awaiting_prizes")
+                        .HasFilter("status = 'Closed' AND prizes_granted_at IS NULL");
 
                     b.HasIndex("LeaderboardId", "Number")
                         .IsUnique()
@@ -619,6 +627,118 @@ namespace Liveforge.Infrastructure.Persistence.Migrations
                         .HasFilter("email IS NOT NULL");
 
                     b.ToTable("players", "liveforge");
+                });
+
+            modelBuilder.Entity("Liveforge.Domain.Rewards.DailyStreak", b =>
+                {
+                    b.Property<Guid>("PlayerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("player_id");
+
+                    b.Property<int>("Current")
+                        .HasColumnType("integer")
+                        .HasColumnName("current");
+
+                    b.Property<DateOnly?>("LastClaimedOn")
+                        .HasColumnType("date")
+                        .HasColumnName("last_claimed_on");
+
+                    b.Property<int>("Longest")
+                        .HasColumnType("integer")
+                        .HasColumnName("longest");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("PlayerId")
+                        .HasName("pk_daily_streaks");
+
+                    b.ToTable("daily_streaks", "liveforge", t =>
+                        {
+                            t.HasCheckConstraint("ck_daily_streaks_current_within_longest", "current >= 0 AND longest >= current");
+                        });
+                });
+
+            modelBuilder.Entity("Liveforge.Domain.Rewards.Reward", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<long>("Amount")
+                        .HasColumnType("bigint")
+                        .HasColumnName("amount");
+
+                    b.Property<long?>("BalanceAfter")
+                        .HasColumnType("bigint")
+                        .HasColumnName("balance_after");
+
+                    b.Property<DateTimeOffset?>("ClaimedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("claimed_at");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("currency");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)")
+                        .HasColumnName("description");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("kind");
+
+                    b.Property<Guid>("PlayerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("player_id");
+
+                    b.Property<string>("SourceKey")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("source_key");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_rewards");
+
+                    b.HasIndex("PlayerId", "CreatedAt")
+                        .HasDatabaseName("ix_rewards_pending")
+                        .HasFilter("claimed_at IS NULL");
+
+                    b.HasIndex("PlayerId", "SourceKey")
+                        .IsUnique()
+                        .HasDatabaseName("ix_rewards_player_id_source_key");
+
+                    b.ToTable("rewards", "liveforge", t =>
+                        {
+                            t.HasCheckConstraint("ck_rewards_amount_positive", "amount > 0");
+
+                            t.HasCheckConstraint("ck_rewards_claim_complete", "(claimed_at IS NULL) = (balance_after IS NULL)");
+                        });
                 });
 
             modelBuilder.Entity("Liveforge.Domain.Sessions.RefreshToken", b =>
@@ -843,6 +963,26 @@ namespace Liveforge.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_device_credentials_players_player_id");
+                });
+
+            modelBuilder.Entity("Liveforge.Domain.Rewards.DailyStreak", b =>
+                {
+                    b.HasOne("Liveforge.Domain.Players.Player", null)
+                        .WithMany()
+                        .HasForeignKey("PlayerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_daily_streaks_players_player_id");
+                });
+
+            modelBuilder.Entity("Liveforge.Domain.Rewards.Reward", b =>
+                {
+                    b.HasOne("Liveforge.Domain.Players.Player", null)
+                        .WithMany()
+                        .HasForeignKey("PlayerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_rewards_players_player_id");
                 });
 
             modelBuilder.Entity("Liveforge.Domain.Sessions.RefreshToken", b =>

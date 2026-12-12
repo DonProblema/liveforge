@@ -54,6 +54,9 @@ public static class DependencyInjection
         builder.Services.AddScoped<IStoreCatalog, StoreCatalog>();
         builder.Services.AddScoped<IInventoryRepository, InventoryRepository>();
         builder.Services.AddScoped<IPurchaseRepository, PurchaseRepository>();
+        builder.Services.AddScoped<IRewardRepository, RewardRepository>();
+        builder.Services.AddScoped<IDailyStreakRepository, DailyStreakRepository>();
+        builder.Services.AddScoped<ISeasonPrizeStore, SeasonPrizeStore>();
         builder.Services.AddSingleton<IPlayerRateLimiter, RedisPlayerRateLimiter>();
         builder.Services.AddOptions<SeasonRolloverOptions>()
             .BindConfiguration(SeasonRolloverOptions.SectionName)
