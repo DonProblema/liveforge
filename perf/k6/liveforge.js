@@ -2,7 +2,7 @@
 //
 //   browsers  - open the leaderboard, look at it, come back later      (most of the traffic)
 //   players   - play full matches: start, play 16-40 s, submit a signed result, check their rank
-//   shoppers  - new players who open the store, check their wallet and buy something (some retry)
+//   shoppers  - new players who claim their daily reward, open the store, check their wallet and buy (some retry)
 //   watchers  - players with the game open on a results screen: a SignalR connection watching the live top
 //
 // PROFILE=smoke|load|stress picks how many of each (see PROFILES below): a closed model, players with think time.
@@ -93,6 +93,7 @@ function latencyThresholds() {
     'http_req_duration{name:POST /matches/{id}/result}': ['p(95)<250'],
     'http_req_duration{name:POST /store/purchases}': ['p(95)<250'],
     'http_req_duration{name:GET /players/me/wallet}': ['p(95)<150'],
+    'http_req_duration{name:POST /rewards/daily/claim}': ['p(95)<250'],
     'http_req_duration{name:POST /auth/guest}': ['p(95)<250'],
     ws_connecting: ['p(95)<250'],
     live_top_updates: ['count>0'],
@@ -101,6 +102,7 @@ function latencyThresholds() {
 
 const replaysOk = new Counter('idempotent_replays_ok');
 const purchasesCompleted = new Counter('purchases_completed');
+const dailyClaims = new Counter('daily_rewards_claimed');
 const resultsAccepted = new Counter('match_results_accepted');
 const personalBests = new Rate('personal_best_rate');
 const liveTopUpdates = new Counter('live_top_updates');
@@ -223,6 +225,22 @@ export function shop() {
   if (!shopper) {
     sleep(5);
     return;
+  }
+
+  // The first thing a returning player sees: the daily reward. Some double-tap it; the second tap must pay nothing.
+  const daily = shopper.post('/api/v1/rewards/daily/claim', null, 'POST /rewards/daily/claim');
+  if (check(daily, { 'daily claim: 200': (r) => r.status === 200 && r.json('reward.claimedNow') === true })) {
+    dailyClaims.add(1);
+    if (Math.random() < 0.2) {
+      const again = shopper.post('/api/v1/rewards/daily/claim', null, 'POST /rewards/daily/claim (replay)');
+      if (check(again, {
+        'daily claim replay: same reward, not paid': (r) =>
+          r.status === 200 && r.headers['Idempotent-Replayed'] === 'true'
+          && r.json('reward.rewardId') === daily.json('reward.rewardId'),
+      })) {
+        replaysOk.add(1);
+      }
+    }
   }
 
   const offers = http.get(`${BASE_URL}/api/v1/store/offers`, { tags: { name: 'GET /store/offers' } });
