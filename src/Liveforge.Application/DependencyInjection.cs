@@ -1,8 +1,10 @@
+using Liveforge.Application.Abstractions.Realtime;
 using Liveforge.Application.Accounts;
 using Liveforge.Application.Economy;
 using Liveforge.Application.Leaderboards;
 using Liveforge.Application.Matches;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Liveforge.Application;
 
@@ -33,6 +35,8 @@ public static class DependencyInjection
         services.AddScoped<CreateLeaderboardHandler>();
         services.AddScoped<ListLeaderboardsHandler>();
         services.AddScoped<RecordScoreHandler>();
+        // Hosts with live connections (the API) replace this with a real publisher.
+        services.TryAddSingleton<ILeaderboardEvents>(NoLeaderboardEvents.Instance);
         services.AddScoped<GetLeaderboardHandler>();
         services.AddScoped<GetPlayerStandingHandler>();
         services.AddScoped<CloseEndedSeasonsHandler>();

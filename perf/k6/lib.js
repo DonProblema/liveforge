@@ -35,6 +35,7 @@ export function newGuest() {
 
 export class Client {
   constructor(accessToken, playerId) {
+    this.accessToken = accessToken;
     this.headers = { ...json, Authorization: `Bearer ${accessToken}` };
     this.playerId = playerId;
   }

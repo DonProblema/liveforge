@@ -11,7 +11,7 @@ concurrency, idempotency, observability and measured load.**
 It exists to show, in working code, how the systems that keep players connected are built and *why* they are built
 that way. The design decisions are written down as [ADRs](docs/adr/README.md).
 
-> 🚧 **Status:** MVP done: accounts, seasonal leaderboards, server-validated scores and a virtual economy, load-tested and deployable to Azure Container Apps. Next: real-time with SignalR — see the [roadmap](#roadmap).
+> 🚧 **Status:** MVP done: accounts, seasonal leaderboards, server-validated scores and a virtual economy, load-tested and deployable to Azure Container Apps. Next: rewards (daily streaks, season prizes) — see the [roadmap](#roadmap).
 
 ## Architecture
 
@@ -85,6 +85,21 @@ Interactive reference (Scalar) at `/scalar`; OpenAPI document at `/openapi/v1.js
 | `GET /api/v1/players/me/inventory` | Items owned |
 | `GET /.well-known/jwks.json` | Public key to verify access tokens (ES256) |
 
+### Live leaderboards (SignalR)
+
+Hub at `/hubs/leaderboards` for signed-in players. The token goes in the `Authorization` header, or as
+`?access_token=` where WebSockets cannot set headers (browsers, WebGL builds).
+
+| Direction | Message | What it does |
+|---|---|---|
+| client → server | `WatchLeaderboard(key)` | Start watching; returns the current top 10 |
+| client → server | `UnwatchLeaderboard(key)` | Stop watching |
+| server → client | `TopChanged(page)` | The watched top changed (at most once a second per leaderboard) |
+| server → client | `Overtaken(notification)` | Someone passed you: who, their score, and your new rank |
+
+Messages reach a player whichever instance they are connected to (Redis backplane). Notifications are best effort and
+never slow down a score submission: [ADR-0010](docs/adr/0010-live-leaderboards-with-signalr.md).
+
 How sessions, token rotation and reuse detection work: [ADR-0004](docs/adr/0004-authentication-and-sessions.md).
 Why a device id alone is not a credential: [ADR-0005](docs/adr/0005-guest-accounts-with-device-secrets.md).
 How rankings stay correct when Redis loses data, and how seasons close atomically:
@@ -139,6 +154,7 @@ methodology, raw output and findings: [docs/performance.md](docs/performance.md)
 | Scenario | Result |
 |---|---|
 | 1,000 concurrent players (browse, play signed matches, buy; retries included) | 0 errors · p95 < 8 ms on every endpoint |
+| …with 200 of them holding a live SignalR connection | 11,060 live top updates delivered · 0 errors · HTTP p95 unchanged |
 | Stepped throughput (open model) | **~5,800 req/s** with every p95 ≤ 55 ms and 0 errors (host CPU was the limit) |
 | Consistency after every run | 0 ledger mismatches · 0 double charges · 0 negative balances · 0 lost results |
 
@@ -171,7 +187,8 @@ deploy step, OIDC from GitHub Actions): [ADR-0009](docs/adr/0009-deployment-on-a
 - [x] Deployment to Azure Container Apps as code: Bicep, OIDC deploy workflow, migrations job ([docs/deployment.md](docs/deployment.md))
 
 **Phase 2**
-- [ ] Real-time with SignalR (overtaken notifications, live leaderboard, lobby presence) + Redis backplane
+- [x] Real-time with SignalR: live leaderboard and overtaken notifications, Redis backplane ([ADR-0010](docs/adr/0010-live-leaderboards-with-signalr.md))
+- [ ] Lobby presence (who is online)
 - [ ] Rewards: daily login streaks, end-of-season prizes
 - [ ] Admin panel (catalog, seasons, audited balance adjustments)
 

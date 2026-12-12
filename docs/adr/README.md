@@ -15,3 +15,4 @@ context, decision, consequences. ADRs are immutable once accepted; a later ADR c
 | [0007](0007-server-validated-score-submission.md) | Server-validated score submission, and what it cannot prevent | Accepted |
 | [0008](0008-virtual-economy-without-double-spending.md) | Virtual economy: idempotent purchases, optimistic concurrency and a ledger | Accepted |
 | [0009](0009-deployment-on-azure-container-apps.md) | Deployment on Azure Container Apps | Accepted |
+| [0010](0010-live-leaderboards-with-signalr.md) | Live leaderboards with SignalR and a Redis backplane | Accepted |

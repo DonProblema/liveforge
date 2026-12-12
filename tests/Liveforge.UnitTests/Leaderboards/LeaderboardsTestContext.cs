@@ -1,5 +1,6 @@
 using Liveforge.Application.Abstractions.Leaderboards;
 using Liveforge.Application.Abstractions.Persistence;
+using Liveforge.Application.Abstractions.Realtime;
 using Liveforge.Application.Leaderboards;
 using Liveforge.Domain.Leaderboards;
 using Liveforge.Domain.Players;
@@ -28,6 +29,8 @@ internal sealed class LeaderboardsTestContext
 
     public FakeRankingStore Rankings { get; }
 
+    public RecordingLeaderboardEvents Events { get; } = new();
+
     public InMemoryPlayers Players { get; } = new();
 
     public RankingReader Reader { get; }
@@ -35,7 +38,7 @@ internal sealed class LeaderboardsTestContext
     public LeaderboardQueryContext Query { get; }
 
     public RecordScoreHandler RecordScore() =>
-        new(Leaderboards, Seasons, Entries, Rankings, Clock, NullLogger<RecordScoreHandler>.Instance);
+        new(Leaderboards, Seasons, Entries, Rankings, Events, Clock, NullLogger<RecordScoreHandler>.Instance);
 
     public GetLeaderboardHandler GetLeaderboard() => new(Query);
 
@@ -167,11 +170,15 @@ internal sealed class FakeRankingStore(InMemoryScoreEntries source) : IRankingSt
 
     public List<Guid> RetiredSeasons { get; } = [];
 
-    public Task RecordAsync(Season season, SortOrder sortOrder, Guid playerId, long score, DateTimeOffset achievedAt, CancellationToken cancellationToken)
+    /// <summary>What the next <see cref="RecordAsync"/> reports; ranks are the real store's job (integration tests).</summary>
+    public RankChange? NextChange { get; set; }
+
+    public Task<RankChange?> RecordAsync(
+        Season season, SortOrder sortOrder, Guid playerId, long score, DateTimeOffset achievedAt, int maxOvertaken, CancellationToken cancellationToken)
     {
         ThrowIfDown();
         Records++;
-        return Task.CompletedTask;
+        return Task.FromResult(NextChange);
     }
 
     public Task<IReadOnlyList<RankedEntry>> GetRangeAsync(Season season, SortOrder sortOrder, int offset, int count, CancellationToken cancellationToken)
@@ -200,4 +207,11 @@ internal sealed class FakeRankingStore(InMemoryScoreEntries source) : IRankingSt
             throw new RankingStoreUnavailableException("Redis is down (simulated).");
         }
     }
+}
+
+internal sealed class RecordingLeaderboardEvents : ILeaderboardEvents
+{
+    public List<PersonalBestRecorded> Published { get; } = [];
+
+    public void PersonalBestRecorded(PersonalBestRecorded recorded) => Published.Add(recorded);
 }

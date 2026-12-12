@@ -9,6 +9,7 @@ end of this page.
 | | Result |
 |---|---|
 | **1,000 concurrent players** (realistic mix, 4 min hold) | 0 errors, every p95 under 8 ms, 100% of checks passed |
+| **Live connections** (200 of the 1,000 on SignalR) | 11,060 live top updates delivered, 0 errors, HTTP p95 unchanged |
 | **Throughput** (open model, stepped) | **~5,800 req/s** with every p95 ≤ 55 ms and 0 errors; the limit was the host's CPU, shared with k6 |
 | **Correctness under load** | 0 inconsistent wallets, 0 double charges, 0 negative balances, 0 lost results |
 | **Optimisation found by the tests** | Per-instance caching of leaderboard definitions and the current season: p95 at ~3,800 req/s fell from 653 ms to 34 ms (`/me`) and from 966 ms to 36 ms (purchases) |
@@ -55,6 +56,30 @@ Results ([raw output](../perf/results/load-20261210T194457Z.txt)):
 
 With realistic pacing, 1,000 players produce only about 150 req/s. Most of a player's time is spent playing or looking
 at a screen. The interesting question is how far one instance goes beyond that, which is what the next test measures.
+
+### With live connections
+
+Since live leaderboards were added ([ADR-0010](adr/0010-live-leaderboards-with-signalr.md)), the `load` profile
+includes a fourth kind of player. **Watchers** have the game open on a results screen:
+- Each one signs in and opens a WebSocket to `/hubs/leaderboards` with the token in the query string, as a browser or
+  WebGL build would.
+- It speaks SignalR's JSON protocol directly and calls `WatchLeaderboard`.
+- It keeps the connection for a minute, then reconnects.
+
+The mix is now 450 browsers, 300 players, 50 shoppers and **200 watchers**: still 1,000 concurrent users.
+
+Results ([raw output](../perf/results/load-20261211T223023Z.txt)):
+
+| | |
+|---|---|
+| Connections | 1,066 sessions, 100% connected, handshaken and watching; connect p95 1.0 ms |
+| Live top updates delivered | 11,060 (about one per watcher per second at most, as coalesced) |
+| HTTP, same endpoints as above | 0 failed; p95 0.56 ms (top) to 6.75 ms (result submission) |
+| Peak CPU | API 74% of one core (44% without connections), Postgres 12% |
+| Consistency checks | all 0 |
+
+Holding connections and pushing updates costs the API CPU, not latency. That is the number to watch when sizing
+replicas for connection-heavy traffic.
 
 ## 2. Throughput: how far one instance goes
 

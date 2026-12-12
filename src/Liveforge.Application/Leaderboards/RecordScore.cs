@@ -1,5 +1,6 @@
 using Liveforge.Application.Abstractions.Leaderboards;
 using Liveforge.Application.Abstractions.Persistence;
+using Liveforge.Application.Abstractions.Realtime;
 using Liveforge.Domain.Common;
 using Liveforge.Domain.Leaderboards;
 using Microsoft.Extensions.Logging;
@@ -13,7 +14,8 @@ public sealed record RecordedScore(int SeasonNumber, bool IsPersonalBest);
 
 /// <summary>
 /// Writes a score to Postgres first (the system of record), then to the Redis projection. If Redis fails, the
-/// score is still recorded and the ranking heals on the next rebuild. This handler trusts its input: validating
+/// score is still recorded and the ranking heals on the next rebuild. A new best that moved the ranking is reported
+/// to <see cref="ILeaderboardEvents"/> for live notifications. This handler trusts its input: validating
 /// that the score is plausible is the job of score submission, which calls it.
 /// </summary>
 public sealed partial class RecordScoreHandler(
@@ -21,9 +23,13 @@ public sealed partial class RecordScoreHandler(
     ISeasonRepository seasons,
     IScoreEntryStore entries,
     IRankingStore rankings,
+    ILeaderboardEvents events,
     TimeProvider timeProvider,
     ILogger<RecordScoreHandler> logger)
 {
+    /// <summary>How many of the players a new best passes get an "overtaken" notification: the nearest ones.</summary>
+    public const int MaxOvertakenNotified = 3;
+
     public async Task<Result<RecordedScore>> HandleAsync(RecordScoreCommand command, CancellationToken cancellationToken)
     {
         var key = LeaderboardKey.Create(command.LeaderboardKey);
@@ -79,7 +85,13 @@ public sealed partial class RecordScoreHandler(
     {
         try
         {
-            await rankings.RecordAsync(season, leaderboard.SortOrder, command.PlayerId, command.Score, command.AchievedAt, cancellationToken);
+            var change = await rankings.RecordAsync(
+                season, leaderboard.SortOrder, command.PlayerId, command.Score, command.AchievedAt, MaxOvertakenNotified, cancellationToken);
+            if (change is not null)
+            {
+                events.PersonalBestRecorded(
+                    new PersonalBestRecorded(leaderboard.Key.Value, season.Number, command.PlayerId, command.Score, change));
+            }
         }
         catch (RankingStoreUnavailableException exception)
         {

@@ -43,6 +43,9 @@ resource api 'Microsoft.App/containerApps@2025-01-01' = {
         targetPort: 8080
         transport: 'auto'
         allowInsecure: false
+        // SignalR clients negotiate in one request and connect in the next; both must reach the same replica
+        // (ADR-0010). Single-revision mode, as here, is required for this.
+        stickySessions: { affinity: 'sticky' }
       }
       secrets: [for name in secretNames: { name: name, keyVaultUrl: '${keyVaultUri}secrets/${name}', identity: identityId }]
     }

@@ -3,10 +3,12 @@
 //   browsers  - open the leaderboard, look at it, come back later      (most of the traffic)
 //   players   - play full matches: start, play 16-40 s, submit a signed result, check their rank
 //   shoppers  - new players who open the store, check their wallet and buy something (some retry)
+//   watchers  - players with the game open on a results screen: a SignalR connection watching the live top
 //
 // PROFILE=smoke|load|stress picks how many of each (see PROFILES below): a closed model, players with think time.
 // PROFILE=capacity is an open model instead: request rates step up with no think time, to find the knee.
 import http from 'k6/http';
+import ws from 'k6/ws';
 import { check, sleep } from 'k6';
 import { Counter, Rate } from 'k6/metrics';
 import { BASE_URL, Client, newGuest, randomBetween, signResult, uuid } from './lib.js';
@@ -17,11 +19,11 @@ const MAX_SCORE_PER_SECOND = 1500; // below the mode's 2000/s plausibility limit
 
 const PROFILES = {
   // CI sanity check: every flow at least once.
-  smoke: { browsers: 5, players: 5, shoppers: 2, rampUp: '10s', hold: '50s', rampDown: '5s' },
+  smoke: { browsers: 5, players: 5, shoppers: 2, watchers: 2, rampUp: '10s', hold: '50s', rampDown: '5s' },
   // Sustained realistic load: 1,000 concurrent players.
-  load: { browsers: 650, players: 300, shoppers: 50, rampUp: '1m', hold: '4m', rampDown: '30s' },
+  load: { browsers: 450, players: 300, shoppers: 50, watchers: 200, rampUp: '1m', hold: '4m', rampDown: '30s' },
   // Same mix, pushed further to find where latency degrades.
-  stress: { browsers: 1950, players: 900, shoppers: 150, rampUp: '3m', hold: '2m', rampDown: '30s' },
+  stress: { browsers: 1350, players: 900, shoppers: 150, watchers: 600, rampUp: '3m', hold: '2m', rampDown: '30s' },
   // Throughput steps (see capacityScenarios): latency is expected to break somewhere; that point is the result.
   capacity: { capacity: true },
 };
@@ -69,6 +71,7 @@ export const options = {
         browsers: { ...ramp(profile.browsers), exec: 'browse' },
         players: { ...ramp(profile.players), exec: 'play' },
         shoppers: { ...ramp(profile.shoppers), exec: 'shop' },
+        watchers: { ...ramp(profile.watchers), exec: 'watch' },
       },
   // The capacity profile deliberately steps past the knee, so only errors gate it there;
   // latency per step is reported by perf/analyze.py instead.
@@ -91,6 +94,8 @@ function latencyThresholds() {
     'http_req_duration{name:POST /store/purchases}': ['p(95)<250'],
     'http_req_duration{name:GET /players/me/wallet}': ['p(95)<150'],
     'http_req_duration{name:POST /auth/guest}': ['p(95)<250'],
+    ws_connecting: ['p(95)<250'],
+    live_top_updates: ['count>0'],
   };
 }
 
@@ -98,6 +103,7 @@ const replaysOk = new Counter('idempotent_replays_ok');
 const purchasesCompleted = new Counter('purchases_completed');
 const resultsAccepted = new Counter('match_results_accepted');
 const personalBests = new Rate('personal_best_rate');
+const liveTopUpdates = new Counter('live_top_updates');
 
 export function setup() {
   const res = http.get(`${BASE_URL}/api/v1/leaderboards`);
@@ -247,4 +253,48 @@ export function shop() {
     }
     sleep(randomBetween(1, 4));
   }
+}
+
+// SignalR's JSON protocol over a raw WebSocket, as any non-.NET client (or a WebGL build) speaks it:
+// messages end with a record separator; type 1 = invocation, 3 = completion, 6 = ping.
+const RECORD_SEPARATOR = '\x1e';
+const WATCH_SECONDS = 60;
+
+export function watch() {
+  const viewer = newGuest();
+  if (!viewer) {
+    sleep(5);
+    return;
+  }
+
+  const url = `${BASE_URL.replace(/^http/, 'ws')}/hubs/leaderboards?access_token=${encodeURIComponent(viewer.accessToken)}`;
+  const send = (socket, message) => socket.send(JSON.stringify(message) + RECORD_SEPARATOR);
+
+  const res = ws.connect(url, { tags: { name: 'WS /hubs/leaderboards' } }, (socket) => {
+    socket.on('open', () => socket.send(JSON.stringify({ protocol: 'json', version: 1 }) + RECORD_SEPARATOR));
+
+    socket.on('message', (data) => {
+      for (const frame of data.split(RECORD_SEPARATOR)) {
+        if (!frame) {
+          continue;
+        }
+        const message = JSON.parse(frame);
+        if (message.type === undefined) {
+          // Handshake answered: start watching. The reply carries the current top.
+          check(message, { 'hub: handshake': (m) => !m.error });
+          send(socket, { type: 1, invocationId: '1', target: 'WatchLeaderboard', arguments: [LEADERBOARD] });
+        } else if (message.type === 3) {
+          check(message, { 'hub: watching': (m) => !m.error && Array.isArray(m.result.entries) });
+        } else if (message.type === 1 && message.target === 'TopChanged') {
+          liveTopUpdates.add(1);
+        }
+      }
+    });
+
+    // The server drops clients it has not heard from in 30 s.
+    socket.setInterval(() => send(socket, { type: 6 }), 15000);
+    socket.setTimeout(() => socket.close(), WATCH_SECONDS * 1000);
+  });
+
+  check(res, { 'hub: connected': (r) => r && r.status === 101 });
 }
