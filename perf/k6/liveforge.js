@@ -3,7 +3,7 @@
 //   browsers  - open the leaderboard, look at it, come back later      (most of the traffic)
 //   players   - play full matches: start, play 16-40 s, submit a signed result, check their rank
 //   shoppers  - new players who claim their daily reward, open the store, check their wallet and buy (some retry)
-//   watchers  - players with the game open on a results screen: a SignalR connection watching the live top
+//   watchers  - players with the game open on a results screen: a SignalR connection watching the live top (and online)
 //
 // PROFILE=smoke|load|stress picks how many of each (see PROFILES below): a closed model, players with think time.
 // PROFILE=capacity is an open model instead: request rates step up with no think time, to find the knee.
@@ -94,6 +94,7 @@ function latencyThresholds() {
     'http_req_duration{name:POST /store/purchases}': ['p(95)<250'],
     'http_req_duration{name:GET /players/me/wallet}': ['p(95)<150'],
     'http_req_duration{name:POST /rewards/daily/claim}': ['p(95)<250'],
+    'http_req_duration{name:GET /presence/lobby}': ['p(95)<150'],
     'http_req_duration{name:POST /auth/guest}': ['p(95)<250'],
     ws_connecting: ['p(95)<250'],
     live_top_updates: ['count>0'],
@@ -303,6 +304,9 @@ export function watch() {
           send(socket, { type: 1, invocationId: '1', target: 'WatchLeaderboard', arguments: [LEADERBOARD] });
         } else if (message.type === 3) {
           check(message, { 'hub: watching': (m) => !m.error && Array.isArray(m.result.entries) });
+          // Holding a hub connection makes this player online: the lobby must count them.
+          const lobby = viewer.get('/api/v1/presence/lobby', 'GET /presence/lobby');
+          check(lobby, { 'presence: online while connected': (r) => r.status === 200 && r.json('onlineCount') >= 1 });
         } else if (message.type === 1 && message.target === 'TopChanged') {
           liveTopUpdates.add(1);
         }
