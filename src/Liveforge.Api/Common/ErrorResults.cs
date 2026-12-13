@@ -17,6 +17,7 @@ internal static class ErrorResults
             ErrorType.Conflict => (StatusCodes.Status409Conflict, "Conflict"),
             ErrorType.Unauthorized => (StatusCodes.Status401Unauthorized, "Unauthorized"),
             ErrorType.Unprocessable => (StatusCodes.Status422UnprocessableEntity, "Rejected"),
+            ErrorType.Unavailable => (StatusCodes.Status503ServiceUnavailable, "Temporarily unavailable"),
             _ => (StatusCodes.Status500InternalServerError, "Server error"),
         };
 
