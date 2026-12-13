@@ -39,7 +39,7 @@ The closed model: 1,000 virtual users, each a real player with think times, ramp
 
 Since rewards were added (2026-12-12), shoppers also claim their daily reward first, and 20% double-tap it. The
 results on this page come from earlier runs; the new step was checked with the `smoke` profile (0 errors, every
-consistency check at 0 violations, including the two reward checks).
+consistency check at 0 violations, including the two reward checks: [raw output](../perf/results/smoke-20261212T135658Z.txt)).
 
 Results ([raw output](../perf/results/load-20261210T194457Z.txt)):
 

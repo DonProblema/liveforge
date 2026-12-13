@@ -11,7 +11,7 @@ concurrency, idempotency, observability and measured load.**
 It exists to show, in working code, how the systems that keep players connected are built and *why* they are built
 that way. The design decisions are written down as [ADRs](docs/adr/README.md).
 
-> 🚧 **Status:** MVP done: accounts, seasonal leaderboards, server-validated scores and a virtual economy, load-tested and deployable to Azure Container Apps. Phase 2 so far: live leaderboards over SignalR and rewards (daily streaks, season prizes). See the [roadmap](#roadmap).
+> 🚧 **Status:** MVP done: accounts, seasonal leaderboards, server-validated scores and a virtual economy, load-tested and deployable to Azure Container Apps. Phase 2 so far: live leaderboards over SignalR, rewards (daily streaks, season prizes) and lobby presence. See the [roadmap](#roadmap).
 
 ## Architecture
 
@@ -87,6 +87,8 @@ Interactive reference (Scalar) at `/scalar`; OpenAPI document at `/openapi/v1.js
 | `POST /api/v1/rewards/daily/claim` | Claim today's reward (UTC days); claiming again returns the first claim, unpaid |
 | `GET /api/v1/rewards` | Reward inbox: unclaimed rewards such as end-of-season prizes |
 | `POST /api/v1/rewards/{id}/claim` | Pay a reward into the wallet; safe to retry |
+| `GET /api/v1/presence/lobby?size=20` | How many players are online, and a sample of who |
+| `GET /api/v1/presence?playerIds=…` | Online status of up to 100 players (friends list, a leaderboard page) |
 | `GET /.well-known/jwks.json` | Public key to verify access tokens (ES256) |
 
 ### Live leaderboards (SignalR)
@@ -103,6 +105,11 @@ Hub at `/hubs/leaderboards` for signed-in players. The token goes in the `Author
 
 Messages reach a player whichever instance they are connected to (Redis backplane). Notifications are best effort and
 never slow down a score submission: [ADR-0010](docs/adr/0010-live-leaderboards-with-signalr.md).
+
+**Lobby presence.** Any live connection makes a player online. `/hubs/lobby` also pushes `OnlineCountChanged(count)`
+(at most every 2 s, cluster wide, only on change) and answers `GetLobby(size)`. A player on two devices stays online
+until both disconnect, and players of a crashed instance expire within 45 s, so there are no ghosts. A deploy takes its
+players offline at once: [ADR-0012](docs/adr/0012-lobby-presence-in-redis.md).
 
 How sessions, token rotation and reuse detection work: [ADR-0004](docs/adr/0004-authentication-and-sessions.md).
 Why a device id alone is not a credential: [ADR-0005](docs/adr/0005-guest-accounts-with-device-secrets.md).
@@ -206,7 +213,7 @@ deploy step, OIDC from GitHub Actions): [ADR-0009](docs/adr/0009-deployment-on-a
 
 **Phase 2**
 - [x] Real-time with SignalR: live leaderboard and overtaken notifications, Redis backplane ([ADR-0010](docs/adr/0010-live-leaderboards-with-signalr.md))
-- [ ] Lobby presence (who is online)
+- [x] Lobby presence: who is online across instances, crash-safe leases, one broadcast per interval ([ADR-0012](docs/adr/0012-lobby-presence-in-redis.md))
 - [x] Rewards: daily login streaks, end-of-season prizes in an inbox, paid exactly once ([ADR-0011](docs/adr/0011-rewards-daily-streaks-and-season-prizes.md))
 - [ ] Admin panel (catalog, seasons, audited balance adjustments)
 
