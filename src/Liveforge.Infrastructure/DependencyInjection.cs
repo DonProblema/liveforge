@@ -1,12 +1,14 @@
 using Liveforge.Application.Abstractions.Authentication;
 using Liveforge.Application.Abstractions.Leaderboards;
 using Liveforge.Application.Abstractions.Persistence;
+using Liveforge.Application.Abstractions.Presence;
 using Liveforge.Application.Abstractions.RateLimiting;
 using Liveforge.Infrastructure.Authentication;
 using Liveforge.Infrastructure.Leaderboards;
 using Liveforge.Infrastructure.Persistence;
 using Liveforge.Infrastructure.Persistence.Caching;
 using Liveforge.Infrastructure.Persistence.Repositories;
+using Liveforge.Infrastructure.Presence;
 using Liveforge.Infrastructure.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -58,6 +60,7 @@ public static class DependencyInjection
         builder.Services.AddScoped<IDailyStreakRepository, DailyStreakRepository>();
         builder.Services.AddScoped<ISeasonPrizeStore, SeasonPrizeStore>();
         builder.Services.AddSingleton<IPlayerRateLimiter, RedisPlayerRateLimiter>();
+        builder.Services.AddSingleton<IPresenceStore, RedisPresenceStore>();
         builder.Services.AddOptions<SeasonRolloverOptions>()
             .BindConfiguration(SeasonRolloverOptions.SectionName)
             .ValidateDataAnnotations()
