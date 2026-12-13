@@ -16,3 +16,4 @@ context, decision, consequences. ADRs are immutable once accepted; a later ADR c
 | [0008](0008-virtual-economy-without-double-spending.md) | Virtual economy: idempotent purchases, optimistic concurrency and a ledger | Accepted |
 | [0009](0009-deployment-on-azure-container-apps.md) | Deployment on Azure Container Apps | Accepted |
 | [0010](0010-live-leaderboards-with-signalr.md) | Live leaderboards with SignalR and a Redis backplane | Accepted |
+| [0011](0011-rewards-daily-streaks-and-season-prizes.md) | Rewards: daily streaks and season prizes, granted exactly once | Accepted |

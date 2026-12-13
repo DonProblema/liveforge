@@ -15,6 +15,19 @@ FROM liveforge.purchases p
 WHERE (SELECT count(*) FROM liveforge.ledger_entries e WHERE e.reference_id = p.id AND e.amount = -p.price_amount) <> 1;
 
 INSERT INTO checks
+SELECT 'claimed reward without exactly one matching ledger grant', count(*)
+FROM liveforge.rewards r
+WHERE r.claimed_at IS NOT NULL
+  AND (SELECT count(*) FROM liveforge.ledger_entries e
+       WHERE e.reference_id = r.id AND e.reason = 'Grant' AND e.amount = r.amount) <> 1;
+
+INSERT INTO checks
+SELECT 'ledger grant for an unclaimed or missing reward', count(*)
+FROM liveforge.ledger_entries e
+WHERE e.reason = 'Grant'
+  AND NOT EXISTS (SELECT 1 FROM liveforge.rewards r WHERE r.id = e.reference_id AND r.claimed_at IS NOT NULL);
+
+INSERT INTO checks
 SELECT 'negative balance', count(*) FROM liveforge.wallets WHERE balance < 0;
 
 INSERT INTO checks
@@ -28,6 +41,7 @@ SELECT (SELECT count(*) FROM liveforge.players) AS players,
        (SELECT count(*) FROM liveforge.match_sessions WHERE status = 'Rejected') AS results_rejected,
        (SELECT count(*) FROM liveforge.score_entries) AS ranked_players,
        (SELECT count(*) FROM liveforge.purchases) AS purchases,
+       (SELECT count(*) FROM liveforge.rewards WHERE claimed_at IS NOT NULL) AS rewards_claimed,
        (SELECT count(*) FROM liveforge.ledger_entries) AS ledger_entries;
 
 DO $$

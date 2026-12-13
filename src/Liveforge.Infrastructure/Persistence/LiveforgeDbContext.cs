@@ -2,6 +2,7 @@ using Liveforge.Domain.Economy;
 using Liveforge.Domain.Leaderboards;
 using Liveforge.Domain.Matches;
 using Liveforge.Domain.Players;
+using Liveforge.Domain.Rewards;
 using Liveforge.Domain.Sessions;
 using Microsoft.EntityFrameworkCore;
 
@@ -38,6 +39,10 @@ public sealed class LiveforgeDbContext(DbContextOptions<LiveforgeDbContext> opti
     public DbSet<InventoryItem> InventoryItems => Set<InventoryItem>();
 
     public DbSet<Purchase> Purchases => Set<Purchase>();
+
+    public DbSet<Reward> Rewards => Set<Reward>();
+
+    public DbSet<DailyStreak> DailyStreaks => Set<DailyStreak>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

@@ -3,6 +3,7 @@ using Liveforge.Application.Accounts;
 using Liveforge.Application.Economy;
 using Liveforge.Application.Leaderboards;
 using Liveforge.Application.Matches;
+using Liveforge.Application.Rewards;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -51,6 +52,13 @@ public static class DependencyInjection
         services.AddScoped<GetLedgerHandler>();
         services.AddScoped<GetInventoryHandler>();
         services.AddScoped<PurchaseOfferHandler>();
+
+        // Rewards
+        services.AddScoped<ClaimDailyRewardHandler>();
+        services.AddScoped<GetDailyRewardStatusHandler>();
+        services.AddScoped<ListPendingRewardsHandler>();
+        services.AddScoped<ClaimRewardHandler>();
+        services.AddScoped<GrantSeasonPrizesHandler>();
 
         return services;
     }

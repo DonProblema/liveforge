@@ -43,7 +43,7 @@ public sealed class LiveforgeApiFactory : WebApplicationFactory<Program>, IAsync
         builder.UseSetting("Leaderboards:Rollover:Enabled", "false");
 
         // Many tests play as the same kind of client; RateLimitTests lowers these to check the limiter itself.
-        foreach (var policy in new[] { "StartMatch", "SubmitScore", "Purchase" })
+        foreach (var policy in new[] { "StartMatch", "SubmitScore", "Purchase", "ClaimReward" })
         {
             builder.UseSetting($"RateLimiting:Players:{policy}:Burst", "1000");
             builder.UseSetting($"RateLimiting:Players:{policy}:PermitsPerMinute", "60000");

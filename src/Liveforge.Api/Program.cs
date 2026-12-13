@@ -54,6 +54,7 @@ app.MapPlayerEndpoints();
 app.MapLeaderboardEndpoints();
 app.MapMatchEndpoints();
 app.MapEconomyEndpoints();
+app.MapRewardEndpoints();
 app.MapLiveforgeHubs();
 
 await app.RunAsync();

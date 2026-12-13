@@ -1,0 +1,125 @@
+
+
+  █ THRESHOLDS 
+
+    checks
+    ✓ 'rate>0.99' rate=100.00%
+
+    http_req_duration{name:GET /leaderboards/{key}}
+    ✓ 'p(95)<100' p(95)=4.57ms
+
+    http_req_duration{name:GET /leaderboards/{key}/me}
+    ✓ 'p(95)<150' p(95)=100.45ms
+
+    http_req_duration{name:GET /players/me/wallet}
+    ✓ 'p(95)<150' p(95)=3.92ms
+
+    http_req_duration{name:POST /auth/guest}
+    ✓ 'p(95)<250' p(95)=39.24ms
+
+    http_req_duration{name:POST /matches}
+    ✓ 'p(95)<200' p(95)=44.15ms
+
+    http_req_duration{name:POST /matches/{id}/result}
+    ✓ 'p(95)<250' p(95)=71.77ms
+
+    http_req_duration{name:POST /rewards/daily/claim}
+    ✓ 'p(95)<250' p(95)=61.44ms
+
+    http_req_duration{name:POST /store/purchases}
+    ✓ 'p(95)<250' p(95)=20.75ms
+
+    http_req_failed
+    ✓ 'rate<0.01' rate=0.00%
+
+    idempotent_replays_ok
+    ✓ 'count>0' count=13
+
+    live_top_updates
+    ✓ 'count>0' count=8
+
+    ws_connecting
+    ✓ 'p(95)<250' p(95)=10.73ms
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 201     2.365209/s
+    checks_succeeded...: 100.00% 201 out of 201
+    checks_failed......: 0.00%   0 out of 201
+
+    ✓ top: 200
+    ✓ guest created
+    ✓ match: 201
+    ✓ hub: handshake
+    ✓ hub: watching
+    ✓ daily claim: 200
+    ✓ offers: 200
+    ✓ wallet: 200
+    ✓ purchase: 201
+    ✓ daily claim replay: same reward, not paid
+    ✓ purchase replay: same receipt, not charged
+    ✓ result: 200
+    ✓ my rank: 200
+    ✓ hub: connected
+
+    CUSTOM
+    daily_rewards_claimed...................: 13     0.152974/s
+    idempotent_replays_ok...................: 13     0.152974/s
+    live_top_updates........................: 8      0.094138/s
+    match_results_accepted..................: 10     0.117672/s
+    personal_best_rate......................: 70.00% 7 out of 10
+    purchases_completed.....................: 39     0.458921/s
+
+    HTTP
+    http_req_duration.......................: avg=9.93ms  med=4.06ms p(90)=10.28ms  p(95)=29.41ms  p(99)=136.45ms max=238.27ms
+      { expected_response:true }............: avg=9.93ms  med=4.06ms p(90)=10.28ms  p(95)=29.41ms  p(99)=136.45ms max=238.27ms
+      { name:GET /leaderboards/{key} }......: avg=4.36ms  med=1.15ms p(90)=3.23ms   p(95)=4.57ms   p(99)=70.76ms  max=144.39ms
+      { name:GET /leaderboards/{key}/me }...: avg=22.15ms med=2.62ms p(90)=100.39ms p(95)=100.45ms p(99)=100.49ms max=100.5ms 
+      { name:GET /players/me/wallet }.......: avg=1.91ms  med=1.39ms p(90)=2.38ms   p(95)=3.92ms   p(99)=5.76ms   max=6.22ms  
+      { name:POST /auth/guest }.............: avg=19.02ms med=5.27ms p(90)=16.39ms  p(95)=39.24ms  p(99)=198.47ms max=238.27ms
+      { name:POST /matches }................: avg=11.49ms med=4.72ms p(90)=12.42ms  p(95)=44.15ms  p(99)=69.53ms  max=75.88ms 
+      { name:POST /matches/{id}/result }....: avg=20.96ms med=9.11ms p(90)=35.55ms  p(95)=71.77ms  p(99)=100.74ms max=107.98ms
+      { name:POST /rewards/daily/claim }....: avg=17.39ms med=7.43ms p(90)=11.09ms  p(95)=61.44ms  p(99)=121.11ms max=136.03ms
+      { name:POST /store/purchases }........: avg=10.13ms med=7.61ms p(90)=10.74ms  p(95)=20.75ms  p(99)=55.06ms  max=69.58ms 
+    http_req_failed.........................: 0.00%  0 out of 196
+    http_reqs...............................: 196    2.306373/s
+
+    EXECUTION
+    iteration_duration......................: avg=11.23s  med=6.64s  p(90)=31.48s   p(95)=40.94s   p(99)=1m0s     max=1m0s    
+    iterations..............................: 79     0.92961/s
+    vus.....................................: 1      min=0        max=14
+    vus_max.................................: 14     min=14       max=14
+
+    NETWORK
+    data_received...........................: 110 kB 1.3 kB/s
+    data_sent...............................: 89 kB  1.0 kB/s
+
+    WEBSOCKET
+    ws_connecting...........................: avg=6.67ms  med=6.67ms p(90)=10.28ms  p(95)=10.73ms  p(99)=11.09ms  max=11.18ms 
+    ws_msgs_received........................: 18     0.21181/s
+    ws_msgs_sent............................: 10     0.117672/s
+    ws_session_duration.....................: avg=1m0s    med=1m0s   p(90)=1m0s     p(95)=1m0s     p(99)=1m0s     max=1m0s    
+    ws_sessions.............................: 2      0.023534/s
+
+
+
+                        check_name                        | violations | result 
+----------------------------------------------------------+------------+--------
+ wallet balance differs from the sum of its ledger        |          0 | ok
+ purchase without exactly one matching ledger debit       |          0 | ok
+ claimed reward without exactly one matching ledger grant |          0 | ok
+ ledger grant for an unclaimed or missing reward          |          0 | ok
+ negative balance                                         |          0 | ok
+ accepted result with no leaderboard entry                |          0 | ok
+(6 rows)
+
+ players | results_accepted | results_rejected | ranked_players | purchases | rewards_claimed | ledger_entries 
+---------+------------------+------------------+----------------+-----------+-----------------+----------------
+      20 |               10 |                0 |              5 |        39 |              13 |             65
+(1 row)
+
+liveforge-perf-api-1           31.0%
+liveforge-perf-postgres-1       3.3%
+liveforge-perf-redis-1          0.4%
+host                            9.0%

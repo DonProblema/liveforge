@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using Liveforge.Application.Leaderboards;
+using Liveforge.Application.Rewards;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -18,8 +19,9 @@ public sealed class SeasonRolloverOptions
 }
 
 /// <summary>
-/// Periodically closes ended seasons. Runs on every API instance: closing is idempotent and only one instance
-/// can win each season (see <c>IScoreEntryStore.CloseSeasonAsync</c>), so no leader election is needed.
+/// Periodically closes ended seasons, then grants their prizes. Runs on every API instance: both steps are
+/// idempotent and only one instance can win each season (see <c>IScoreEntryStore.CloseSeasonAsync</c> and
+/// <c>ISeasonPrizeStore.GrantAsync</c>), so no leader election is needed.
 /// </summary>
 internal sealed partial class SeasonRolloverService(
     IServiceScopeFactory scopeFactory,
@@ -40,6 +42,9 @@ internal sealed partial class SeasonRolloverService(
             {
                 await using var scope = scopeFactory.CreateAsyncScope();
                 await scope.ServiceProvider.GetRequiredService<CloseEndedSeasonsHandler>().HandleAsync(stoppingToken);
+
+                // Also picks up seasons closed on an earlier tick whose prizes failed or were interrupted.
+                await scope.ServiceProvider.GetRequiredService<GrantSeasonPrizesHandler>().HandleAsync(stoppingToken);
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
             {
