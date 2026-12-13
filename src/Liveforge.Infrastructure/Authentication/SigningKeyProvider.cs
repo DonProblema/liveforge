@@ -42,7 +42,15 @@ public sealed partial class SigningKeyProvider : IDisposable
                 "Auth:Jwt:SigningKeyPem is not configured. A persistent signing key is required outside Development.");
         }
 
-        SigningKey = new ECDsaSecurityKey(_ecdsa) { KeyId = ComputeKeyId(_ecdsa) };
+        SigningKey = new ECDsaSecurityKey(_ecdsa)
+        {
+            KeyId = ComputeKeyId(_ecdsa),
+
+            // Own provider cache. The shared default caches signature providers by key id, so two hosts in one
+            // process holding the same key (tests, or an in-process restart) would share one provider. When the first
+            // host disposed its key, the other would keep validating with a disposed key: "signature is invalid".
+            CryptoProviderFactory = new CryptoProviderFactory(),
+        };
         SigningCredentials = new SigningCredentials(SigningKey, SecurityAlgorithms.EcdsaSha256);
     }
 
