@@ -486,3 +486,6 @@ $RECYCLE.BIN/
 *.DotSettings.user
 .env
 tests/load/results/
+
+# Unity needs a .meta file for every asset of the package (the Visual Studio rules above ignore *.meta).
+!clients/unity/**/*.meta

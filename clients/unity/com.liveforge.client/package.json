@@ -1,0 +1,26 @@
+{
+  "name": "com.liveforge.client",
+  "version": "0.1.0",
+  "displayName": "Liveforge Client",
+  "description": "Client SDK for the Liveforge live-services backend: guest and email accounts with automatic session renewal, signed match results, seasonal leaderboards, a virtual economy with idempotent purchases, rewards, and live leaderboards and lobby presence over WebSockets. Works in WebGL builds.",
+  "unity": "6000.0",
+  "license": "MIT",
+  "author": {
+    "name": "Alejandro Fernández Barrientos",
+    "url": "https://github.com/DonProblema"
+  },
+  "documentationUrl": "https://github.com/DonProblema/liveforge/tree/main/clients/unity/com.liveforge.client#readme",
+  "changelogUrl": "https://github.com/DonProblema/liveforge/blob/main/clients/unity/com.liveforge.client/CHANGELOG.md",
+  "licensesUrl": "https://github.com/DonProblema/liveforge/blob/main/LICENSE",
+  "keywords": ["backend", "leaderboards", "live-ops", "signalr", "economy"],
+  "dependencies": {
+    "com.unity.nuget.newtonsoft-json": "3.2.1"
+  },
+  "samples": [
+    {
+      "displayName": "Quick start",
+      "description": "One component that signs in, plays a signed run and follows a leaderboard and the online count live.",
+      "path": "Samples~/QuickStart"
+    }
+  ]
+}

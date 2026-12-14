@@ -22,9 +22,15 @@ param maxReplicas int = 3
 @description('In-flight requests per replica before another one is added.')
 param concurrentRequestsPerReplica int = 100
 
+@description('Browser origins allowed to call the API (CORS), e.g. a WebGL build on https://<user>.itch.io. Empty: none.')
+param corsAllowedOrigins array = []
+
 // Key Vault references, resolved by the app's identity. jwt-signing-key is shared by every replica, so a token
 // signed by one is valid on all of them (ADR-0004).
 var secretNames = ['postgres-connection', 'redis-connection', 'jwt-signing-key']
+
+// Browser origins become Cors__AllowedOrigins__<n>: how .NET configuration binds an array.
+var corsSettings = [for (origin, i) in corsAllowedOrigins: { name: 'Cors__AllowedOrigins__${i}', value: origin }]
 
 resource api 'Microsoft.App/containerApps@2025-01-01' = {
   name: 'ca-${prefix}-api'
@@ -55,14 +61,14 @@ resource api 'Microsoft.App/containerApps@2025-01-01' = {
           name: 'api'
           image: image
           resources: { cpu: json('0.5'), memory: '1Gi' }
-          env: [
+          env: concat([
             { name: 'ASPNETCORE_ENVIRONMENT', value: 'Production' }
             { name: 'ConnectionStrings__liveforge', secretRef: 'postgres-connection' }
             { name: 'ConnectionStrings__redis', secretRef: 'redis-connection' }
             { name: 'Auth__Jwt__SigningKeyPem', secretRef: 'jwt-signing-key' }
             // The ingress always sits in front: trust the client IP it reports (per-IP auth rate limit).
             { name: 'ForwardedHeaders__Enabled', value: 'true' }
-          ]
+          ], corsSettings)
           // Probes check the process only. /health also checks Postgres and Redis: as a readiness probe, an outage
           // of a shared dependency would take every replica out of rotation at once, turning degraded into down.
           probes: [

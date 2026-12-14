@@ -42,6 +42,14 @@ jobs:
       - name: Build
         run: dotnet build Liveforge.slnx -c Release --no-restore
 
+      # The Unity package (clients/unity): Unity silently ignores assets without a .meta file, and its Unity-only code
+      # is not in the solution. Compile that code against API stubs, as a desktop/mobile and as a WebGL player.
+      - name: Check Unity package
+        run: |
+          python3 clients/unity/generate-metas.py --check
+          dotnet build clients/unity/compile-check -c Release -p:UnityWebGL=false
+          dotnet build clients/unity/compile-check -c Release -p:UnityWebGL=true
+
       # Integration tests use Testcontainers: the hosted runner already has Docker.
       - name: Test
         run: >

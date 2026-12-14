@@ -3,6 +3,7 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
     <ProjectReference Include="..\..\src\Liveforge.Application\Liveforge.Application.csproj" />
+    <ProjectReference Include="..\..\clients\Liveforge.Client\Liveforge.Client.csproj" />
   </ItemGroup>
 
 </Project>

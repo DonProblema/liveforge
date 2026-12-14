@@ -91,6 +91,7 @@ sign in as without a stored credential (OIDC), and the GitHub settings the workf
      | `AZURE_SUBSCRIPTION_ID` | `az account show --query id -o tsv` |
      | `AZURE_RESOURCE_GROUP` | `rg-liveforge` |
      | `AZURE_DEPLOYER_OBJECT_ID` | `$sp_id` |
+     | `CORS_ALLOWED_ORIGINS` | Optional. Browser origins of WebGL builds, as a JSON array: `["https://you.itch.io"]` |
 
    - **Secret:** `POSTGRES_ADMIN_PASSWORD`, a long random password.
 6. **Container images.** The workflow pulls from GHCR without credentials, so make the `liveforge-api` and

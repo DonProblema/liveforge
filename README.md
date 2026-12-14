@@ -11,7 +11,7 @@ concurrency, idempotency, observability and measured load.**
 It exists to show, in working code, how the systems that keep players connected are built and *why* they are built
 that way. The design decisions are written down as [ADRs](docs/adr/README.md).
 
-> 🚧 **Status:** MVP done: accounts, seasonal leaderboards, server-validated scores and a virtual economy, load-tested and deployable to Azure Container Apps. Phase 2 so far: live leaderboards over SignalR, rewards (daily streaks, season prizes) and lobby presence. See the [roadmap](#roadmap).
+> 🚧 **Status:** MVP done: accounts, seasonal leaderboards, server-validated scores and a virtual economy, load-tested and deployable to Azure Container Apps. Phase 2 so far: live leaderboards over SignalR, rewards (daily streaks, season prizes) and lobby presence. Phase 3 started with a [Unity client SDK](clients/unity/com.liveforge.client). See the [roadmap](#roadmap).
 
 ## Architecture
 
@@ -34,6 +34,7 @@ More in [docs/architecture.md](docs/architecture.md).
 | `Liveforge.Domain` | Entities and invariants, no framework dependencies |
 | `Liveforge.Infrastructure` | EF Core (Postgres) and Redis adapters |
 | `Liveforge.AppHost` | Aspire orchestration for local development |
+| `clients/` | Unity client SDK: a UPM package whose C# core is also built and tested in .NET |
 
 ## Run it
 
@@ -166,10 +167,28 @@ same claim with `Idempotent-Replayed: true`. When a season closes, the top 100 g
 (player, source) key mean a season pays out once, even across crashes. Each payout is a ledger entry pointing at its
 reward: [ADR-0011](docs/adr/0011-rewards-daily-streaks-and-season-prizes.md).
 
+## Unity client SDK
+
+A UPM package for Unity 6, WebGL included. It handles what game clients usually get wrong: one token refresh at a
+time, retries only where repeating is safe, guests that never lose their account, purchases charged once, and live
+feeds that reconnect and catch up by themselves.
+
+```csharp
+var client = LiveforgeUnity.CreateClient("https://your-api.example.com");
+await client.SignInAsync();                                  // guest on first launch, same account after
+var match = await client.Matches.StartAsync("endless-run");
+var result = await client.Matches.SubmitAsync(match, score); // signed with the match key
+```
+
+Install from git URL `https://github.com/DonProblema/liveforge.git?path=clients/unity/com.liveforge.client`.
+The core is plain C# that CI tests against the real API and hubs; the Unity layer adapts HTTP, WebSockets
+(a `.jslib` for WebGL) and storage. Guide: [package README](clients/unity/com.liveforge.client/README.md).
+Design: [ADR-0013](docs/adr/0013-unity-client-sdk.md).
+
 ## Tech stack
 
 ASP.NET Core 10 (Minimal APIs) · EF Core 10 + PostgreSQL · Redis · SignalR · Aspire · OpenTelemetry ·
-xUnit v3 + Testcontainers + NetArchTest · k6 · GitHub Actions · Azure Container Apps
+xUnit v3 + Testcontainers + NetArchTest · k6 · GitHub Actions · Azure Container Apps · Unity 6 (client SDK)
 
 ## Load test results
 
@@ -218,7 +237,8 @@ deploy step, OIDC from GitHub Actions): [ADR-0009](docs/adr/0009-deployment-on-a
 - [ ] Admin panel (catalog, seasons, audited balance adjustments)
 
 **Phase 3**
-- [ ] Unity client sample
+- [x] Unity client SDK: UPM package, WebGL-ready, tested against the real API ([ADR-0013](docs/adr/0013-unity-client-sdk.md))
+- [ ] Unity sample game: [Running Worker](https://github.com/DonProblema/running-worker) on Liveforge
 - [ ] Basic MMR matchmaking with a Redis queue
 
 ## License

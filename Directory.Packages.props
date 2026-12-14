@@ -29,6 +29,13 @@
     <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
     <PackageVersion Include="Scalar.AspNetCore" Version="3.4.4" />
   </ItemGroup>
+  <ItemGroup Label="Client SDK">
+    <!--
+      Unity provides Newtonsoft.Json 13.0.x through com.unity.nuget.newtonsoft-json; the SDK uses only APIs that every
+      13.0 release has. 13.0.4 because EF Core Design requires it and transitive pinning applies repo-wide.
+    -->
+    <PackageVersion Include="Newtonsoft.Json" Version="13.0.4" />
+  </ItemGroup>
   <ItemGroup Label="Security">
     <!-- Kept on the same version that Microsoft.AspNetCore.Authentication.JwtBearer 10.0.16 depends on. -->
     <PackageVersion Include="Microsoft.IdentityModel.JsonWebTokens" Version="8.19.2" />

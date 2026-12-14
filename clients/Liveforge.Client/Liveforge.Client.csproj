@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The engine-independent core of the Unity package, built and tested as a normal .NET library.
+    The sources live in the package (clients/unity/com.liveforge.client/Runtime/Core), so Unity compiles exactly
+    the code that CI tested. Hence netstandard2.1 and C# 9: what Unity 6 supports.
+  -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <RootNamespace>Liveforge.Client</RootNamespace>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="../unity/com.liveforge.client/Runtime/Core/**/*.cs" LinkBase="Core" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Unity ships Newtonsoft.Json as com.unity.nuget.newtonsoft-json; System.Text.Json is not available there. -->
+    <PackageReference Include="Newtonsoft.Json" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Liveforge.UnitTests" />
+  </ItemGroup>
+
+</Project>

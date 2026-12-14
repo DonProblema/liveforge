@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Compiles the package's Unity-only code (Runtime/Unity and the samples) against stubs of the Unity APIs it calls,
+    with Unity's language version and profile. CI builds it twice: as a desktop/mobile player and as a WebGL player
+    (-p:UnityWebGL=true), so code behind #if UNITY_WEBGL is compiled too. Not part of the solution: it ships nothing.
+  -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(UnityWebGL)' == 'true'">
+    <DefineConstants>$(DefineConstants);UNITY_WEBGL</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="UnityStubs.cs" />
+    <Compile Include="../com.liveforge.client/Runtime/**/*.cs" />
+    <Compile Include="../com.liveforge.client/Samples~/**/*.cs" />
+    <PackageReference Include="Newtonsoft.Json" />
+  </ItemGroup>
+
+</Project>

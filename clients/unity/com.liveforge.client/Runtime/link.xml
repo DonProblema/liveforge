@@ -1,0 +1,8 @@
+<!--
+  The SDK's models are created and filled by Newtonsoft.Json through reflection. Code stripping (IL2CPP, and
+  especially "Managed Stripping Level" Medium or High) cannot see that use and could remove their constructors and
+  setters. Keep the whole SDK assembly.
+-->
+<linker>
+  <assembly fullname="Liveforge.Client" preserve="all" />
+</linker>

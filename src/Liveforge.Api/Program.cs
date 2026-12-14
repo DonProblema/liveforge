@@ -16,6 +16,7 @@ builder.Services.AddApplication();
 builder.Services.AddSingleton(TimeProvider.System);
 
 builder.Services.AddLiveforgeForwardedHeaders();
+builder.Services.AddLiveforgeCors(builder.Configuration);
 builder.Services.AddJwtAuthentication();
 builder.Services.AddLiveforgeRateLimiting();
 builder.Services.AddPlayerRateLimiting();
@@ -36,6 +37,7 @@ if (app.Environment.IsDevelopment() || app.Environment.IsEnvironment("Testing"))
 app.UseLiveforgeForwardedHeaders();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
+app.UseLiveforgeCors();
 
 app.UseAuthentication();
 app.UseAuthorization();

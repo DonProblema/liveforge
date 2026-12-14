@@ -6,6 +6,7 @@
     <PackageReference Include="Testcontainers.PostgreSql" />
     <PackageReference Include="Testcontainers.Redis" />
     <ProjectReference Include="..\..\src\Liveforge.Api\Liveforge.Api.csproj" />
+    <ProjectReference Include="..\..\clients\Liveforge.Client\Liveforge.Client.csproj" />
   </ItemGroup>
 
 </Project>

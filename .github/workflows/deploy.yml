@@ -123,6 +123,9 @@ jobs:
       # 4. The new API revision. Single-revision mode: traffic moves once the new replicas pass their probes.
       - name: Deploy API
         id: api
+        env:
+          # Repository variable, a JSON array of browser origins for WebGL builds, e.g. ["https://me.itch.io"].
+          CORS_ALLOWED_ORIGINS: ${{ vars.CORS_ALLOWED_ORIGINS || '[]' }}
         run: |
           fqdn=$(az deployment group create \
             --resource-group "$RESOURCE_GROUP" \
@@ -132,6 +135,7 @@ jobs:
                          environmentId="${{ steps.platform.outputs.environmentId }}" \
                          identityId="${{ steps.platform.outputs.identityId }}" \
                          keyVaultUri="${{ steps.platform.outputs.keyVaultUri }}" \
+                         corsAllowedOrigins="$CORS_ALLOWED_ORIGINS" \
             --query properties.outputs.fqdn.value --output tsv)
           echo "url=https://${fqdn}" >> "$GITHUB_OUTPUT"
 
