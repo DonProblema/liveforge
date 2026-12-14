@@ -13,7 +13,7 @@ namespace Liveforge.Client
     /// <code>
     /// var client = new LiveforgeClient(new LiveforgeClientOptions("https://api.example.com"), transport, store);
     /// await client.SignInAsync();                       // resumes, or creates a guest on first launch
-    /// var match = await client.Matches.StartAsync("endless-distance");
+    /// var match = await client.Matches.StartAsync("endless-run");
     /// // ... play ...
     /// var result = await client.Matches.SubmitAsync(match, score);
     /// </code>

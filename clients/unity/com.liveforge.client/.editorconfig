@@ -1,3 +1,8 @@
 # The package compiles in Unity 6, which supports C# 9: no file-scoped namespaces.
 [*.cs]
 csharp_style_namespace_declarations = block_scoped:warning
+
+# Samples are Unity components: serialized fields are camelCase by Unity convention and written by the serializer.
+[Samples~/**.cs]
+dotnet_diagnostic.IDE0044.severity = none
+dotnet_diagnostic.IDE1006.severity = none
