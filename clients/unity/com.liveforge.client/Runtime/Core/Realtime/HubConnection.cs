@@ -108,7 +108,7 @@ namespace Liveforge.Client.Realtime
 
             try
             {
-                await ConnectAsync(lifetime.Token, cancellationToken).ConfigureAwait(false);
+                await ConnectAsync(lifetime.Token, cancellationToken);
             }
             catch
             {
@@ -148,7 +148,7 @@ namespace Liveforge.Client.Realtime
             {
                 try
                 {
-                    await socket.CloseAsync(CancellationToken.None).ConfigureAwait(false);
+                    await socket.CloseAsync(CancellationToken.None);
                 }
                 catch (Exception)
                 {
@@ -165,7 +165,7 @@ namespace Liveforge.Client.Realtime
         /// <summary>Calls a hub method and returns its result. Fails if the connection drops before the answer.</summary>
         public async Task<T> InvokeAsync<T>(string method, object?[] arguments, CancellationToken cancellationToken = default)
         {
-            var result = await InvokeCoreAsync(method, arguments, cancellationToken).ConfigureAwait(false);
+            var result = await InvokeCoreAsync(method, arguments, cancellationToken);
             return result is null ? default! : result.ToObject<T>(Json.Serializer)!;
         }
 
@@ -187,10 +187,10 @@ namespace Liveforge.Client.Realtime
                     ["target"] = method,
                     ["arguments"] = JArray.FromObject(arguments, Json.Serializer),
                 };
-                await socket.SendAsync(Frame(message), cancellationToken).ConfigureAwait(false);
+                await socket.SendAsync(Frame(message), cancellationToken);
                 using (cancellationToken.Register(() => completion.TrySetCanceled()))
                 {
-                    return await completion.Task.ConfigureAwait(false);
+                    return await completion.Task;
                 }
             }
             finally
@@ -203,14 +203,14 @@ namespace Liveforge.Client.Realtime
         {
             using (var linked = CancellationTokenSource.CreateLinkedTokenSource(lifetime, cancellationToken))
             {
-                var token = await _accessTokenProvider(linked.Token).ConfigureAwait(false);
+                var token = await _accessTokenProvider(linked.Token);
                 var socket = _socketFactory();
                 try
                 {
-                    await socket.ConnectAsync(WithToken(_hubUrl, token), linked.Token).ConfigureAwait(false);
-                    await socket.SendAsync("{\"protocol\":\"json\",\"version\":1}" + RecordSeparator, linked.Token).ConfigureAwait(false);
+                    await socket.ConnectAsync(WithToken(_hubUrl, token), linked.Token);
+                    await socket.SendAsync("{\"protocol\":\"json\",\"version\":1}" + RecordSeparator, linked.Token);
 
-                    var handshake = await socket.ReceiveAsync(linked.Token).ConfigureAwait(false)
+                    var handshake = await socket.ReceiveAsync(linked.Token)
                         ?? throw new HubException("The server closed the connection during the handshake.");
                     var records = handshake.Split(new[] { RecordSeparator }, StringSplitOptions.RemoveEmptyEntries);
                     var answer = JObject.Parse(records[0]);
@@ -246,7 +246,7 @@ namespace Liveforge.Client.Realtime
         {
             while (!lifetime.IsCancellationRequested)
             {
-                var error = await ReceiveUntilClosedAsync(lifetime).ConfigureAwait(false);
+                var error = await ReceiveUntilClosedAsync(lifetime);
                 if (lifetime.IsCancellationRequested)
                 {
                     return;
@@ -263,7 +263,7 @@ namespace Liveforge.Client.Realtime
                 SetState(HubState.Reconnecting);
                 Raise(() => Reconnecting?.Invoke(error));
 
-                if (!await ReconnectAsync(lifetime).ConfigureAwait(false))
+                if (!await ReconnectAsync(lifetime))
                 {
                     return;
                 }
@@ -285,7 +285,7 @@ namespace Liveforge.Client.Realtime
                 {
                     while (true)
                     {
-                        var text = await socket.ReceiveAsync(connection.Token).ConfigureAwait(false);
+                        var text = await socket.ReceiveAsync(connection.Token);
                         if (text is null)
                         {
                             return null;
@@ -315,7 +315,7 @@ namespace Liveforge.Client.Realtime
                 finally
                 {
                     connection.Cancel();
-                    await keepAlive.ConfigureAwait(false);
+                    await keepAlive;
                 }
             }
         }
@@ -327,7 +327,7 @@ namespace Liveforge.Client.Realtime
             {
                 while (!connection.IsCancellationRequested)
                 {
-                    await _delay(KeepAliveInterval, connection.Token).ConfigureAwait(false);
+                    await _delay(KeepAliveInterval, connection.Token);
                     DateTimeOffset lastReceived;
                     lock (_gate)
                     {
@@ -340,7 +340,7 @@ namespace Liveforge.Client.Realtime
                         return;
                     }
 
-                    await socket.SendAsync("{\"type\":6}" + RecordSeparator, connection.Token).ConfigureAwait(false);
+                    await socket.SendAsync("{\"type\":6}" + RecordSeparator, connection.Token);
                 }
             }
             catch (Exception)
@@ -356,8 +356,8 @@ namespace Liveforge.Client.Realtime
             {
                 try
                 {
-                    await _delay(ReconnectDelays[Math.Min(attempt, ReconnectDelays.Length - 1)], lifetime).ConfigureAwait(false);
-                    await ConnectAsync(lifetime, CancellationToken.None).ConfigureAwait(false);
+                    await _delay(ReconnectDelays[Math.Min(attempt, ReconnectDelays.Length - 1)], lifetime);
+                    await ConnectAsync(lifetime, CancellationToken.None);
                     SetState(HubState.Connected);
                     Raise(() => Reconnected?.Invoke());
                     return true;

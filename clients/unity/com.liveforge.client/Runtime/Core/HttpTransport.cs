@@ -76,8 +76,8 @@ namespace Liveforge.Client
                 message.Headers.TryAddWithoutValidation(header.Key, header.Value);
             }
 
-            using var response = await _client.SendAsync(message, cancellationToken).ConfigureAwait(false);
-            var body = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+            using var response = await _client.SendAsync(message, cancellationToken);
+            var body = await response.Content.ReadAsStringAsync();
             var headers = response.Headers.Concat(response.Content.Headers)
                 .GroupBy(h => h.Key, StringComparer.OrdinalIgnoreCase)
                 .ToDictionary(g => g.Key, g => string.Join(",", g.SelectMany(h => h.Value)), StringComparer.OrdinalIgnoreCase);

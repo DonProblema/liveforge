@@ -76,12 +76,12 @@ namespace Liveforge.Client
         public async Task SignInAsync(CancellationToken cancellationToken = default)
         {
             var refreshToken = _api.StoredValue(StoreKeys.RefreshToken);
-            if (refreshToken != null && await _api.TryRefreshAsync(refreshToken, cancellationToken).ConfigureAwait(false))
+            if (refreshToken != null && await _api.TryRefreshAsync(refreshToken, cancellationToken))
             {
                 return;
             }
 
-            await SignInAsGuestAsync(cancellationToken).ConfigureAwait(false);
+            await SignInAsGuestAsync(cancellationToken);
         }
 
         /// <summary>
@@ -91,7 +91,7 @@ namespace Liveforge.Client
         /// </summary>
         public async Task SignInAsGuestAsync(CancellationToken cancellationToken = default)
         {
-            if (await _api.TrySignInAsGuestAgainAsync(cancellationToken).ConfigureAwait(false))
+            if (await _api.TrySignInAsGuestAgainAsync(cancellationToken))
             {
                 return;
             }
@@ -109,7 +109,7 @@ namespace Liveforge.Client
             var deviceId = "lf-" + Guid.NewGuid().ToString("N");
             var session = await _api.SendAsync<GuestSession>(
                 "POST", "api/v1/auth/guest", new GuestRequest(deviceId, null), authenticated: false, retryable: false, cancellationToken)
-                .ConfigureAwait(false);
+                ;
             if (session.DeviceSecret is null)
             {
                 throw new LiveforgeException(500, "client.unexpected_response", "The server created no device secret for a new guest.");
@@ -124,7 +124,7 @@ namespace Liveforge.Client
         {
             var tokens = await _api.SendAsync<AuthTokens>(
                 "POST", "api/v1/auth/register", new { email, password, displayName }, authenticated: false, retryable: false, cancellationToken)
-                .ConfigureAwait(false);
+                ;
             _api.SetTokens(tokens);
         }
 
@@ -132,7 +132,7 @@ namespace Liveforge.Client
         {
             var tokens = await _api.SendAsync<AuthTokens>(
                 "POST", "api/v1/auth/login", new { email, password }, authenticated: false, retryable: false, cancellationToken)
-                .ConfigureAwait(false);
+                ;
             _api.SetTokens(tokens);
         }
 
@@ -154,7 +154,7 @@ namespace Liveforge.Client
                 {
                     await _api.SendAsync(
                         "POST", "api/v1/auth/logout", new { refreshToken = tokens.RefreshToken }, authenticated: true, retryable: true, cancellationToken)
-                        .ConfigureAwait(false);
+                        ;
                 }
             }
             catch (LiveforgeException)
@@ -282,7 +282,7 @@ namespace Liveforge.Client
             var headers = new Dictionary<string, string> { [IdempotencyKeyHeader] = idempotencyKey ?? Guid.NewGuid().ToString("N") };
             var response = await _api.SendAsync(
                 "POST", "api/v1/store/purchases", new { sku }, authenticated: true, retryable: true, cancellationToken, headers)
-                .ConfigureAwait(false);
+                ;
             var receipt = Json.Deserialize<PurchaseReceipt>(response.Body);
             receipt.IsReplay = response.Headers.TryGetValue(ReplayedHeader, out var replayed)
                 && string.Equals(replayed, "true", StringComparison.OrdinalIgnoreCase);

@@ -38,7 +38,7 @@ namespace Liveforge.Client.Realtime
                 var socket = new ClientWebSocket();
                 try
                 {
-                    await socket.ConnectAsync(url, cancellationToken).ConfigureAwait(false);
+                    await socket.ConnectAsync(url, cancellationToken);
                     return socket;
                 }
                 catch
@@ -55,18 +55,18 @@ namespace Liveforge.Client.Realtime
             _connect = connect ?? throw new ArgumentNullException(nameof(connect));
 
         public async Task ConnectAsync(Uri url, CancellationToken cancellationToken) =>
-            _socket = await _connect(url, cancellationToken).ConfigureAwait(false);
+            _socket = await _connect(url, cancellationToken);
 
         private WebSocket Socket => _socket ?? throw new InvalidOperationException("Not connected.");
 
         public async Task SendAsync(string message, CancellationToken cancellationToken)
         {
             // ClientWebSocket allows one send at a time; invocations and pings come from different flows.
-            await _sendLock.WaitAsync(cancellationToken).ConfigureAwait(false);
+            await _sendLock.WaitAsync(cancellationToken);
             try
             {
                 var bytes = Encoding.UTF8.GetBytes(message);
-                await Socket.SendAsync(new ArraySegment<byte>(bytes), WebSocketMessageType.Text, true, cancellationToken).ConfigureAwait(false);
+                await Socket.SendAsync(new ArraySegment<byte>(bytes), WebSocketMessageType.Text, true, cancellationToken);
             }
             finally
             {
@@ -80,7 +80,7 @@ namespace Liveforge.Client.Realtime
             {
                 while (true)
                 {
-                    var result = await Socket.ReceiveAsync(new ArraySegment<byte>(_buffer), cancellationToken).ConfigureAwait(false);
+                    var result = await Socket.ReceiveAsync(new ArraySegment<byte>(_buffer), cancellationToken);
                     if (result.MessageType == WebSocketMessageType.Close)
                     {
                         return null;
@@ -99,7 +99,7 @@ namespace Liveforge.Client.Realtime
         {
             if (_socket != null && (_socket.State == WebSocketState.Open || _socket.State == WebSocketState.CloseReceived))
             {
-                await _socket.CloseOutputAsync(WebSocketCloseStatus.NormalClosure, null, cancellationToken).ConfigureAwait(false);
+                await _socket.CloseOutputAsync(WebSocketCloseStatus.NormalClosure, null, cancellationToken);
             }
         }
 

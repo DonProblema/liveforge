@@ -46,7 +46,7 @@ namespace Liveforge.Client.Realtime
         public async Task<LeaderboardPage> WatchAsync(string leaderboard, CancellationToken cancellationToken = default)
         {
             var page = await Connection.InvokeAsync<LeaderboardPage>("WatchLeaderboard", new object?[] { leaderboard }, cancellationToken)
-                .ConfigureAwait(false);
+                ;
             lock (_gate)
             {
                 _watched.Add(leaderboard);
@@ -62,7 +62,7 @@ namespace Liveforge.Client.Realtime
                 _watched.Remove(leaderboard);
             }
 
-            await Connection.InvokeAsync("UnwatchLeaderboard", new object?[] { leaderboard }, cancellationToken).ConfigureAwait(false);
+            await Connection.InvokeAsync("UnwatchLeaderboard", new object?[] { leaderboard }, cancellationToken);
         }
 
         private async Task WatchAgainAsync()
@@ -77,8 +77,6 @@ namespace Liveforge.Client.Realtime
             {
                 try
                 {
-                    // No ConfigureAwait(false): this runs on the context Reconnected was raised on (Unity's main thread),
-                    // and TopChanged must be raised there too.
                     var page = await Connection.InvokeAsync<LeaderboardPage>("WatchLeaderboard", new object?[] { leaderboard });
                     TopChanged?.Invoke(page);
                 }
@@ -116,8 +114,8 @@ namespace Liveforge.Client.Realtime
         /// <summary>Connects and returns who is online now (the server only pushes changes from then on).</summary>
         public async Task<LobbyView> StartAsync(int size = 20, CancellationToken cancellationToken = default)
         {
-            await Connection.StartAsync(cancellationToken).ConfigureAwait(false);
-            return await GetLobbyAsync(size, cancellationToken).ConfigureAwait(false);
+            await Connection.StartAsync(cancellationToken);
+            return await GetLobbyAsync(size, cancellationToken);
         }
 
         public Task StopAsync() => Connection.StopAsync();
@@ -130,7 +128,6 @@ namespace Liveforge.Client.Realtime
         {
             try
             {
-                // No ConfigureAwait(false): raise the event on the context Reconnected was raised on.
                 var lobby = await GetLobbyAsync(1);
                 OnlineCountChanged?.Invoke(lobby.OnlineCount);
             }

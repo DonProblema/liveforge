@@ -18,6 +18,10 @@ namespace Liveforge.Client
     /// <item>Requests that are safe to repeat are retried on network errors and 429/502/503/504, honouring
     /// <c>Retry-After</c>. Requests that are not (starting a match, a first guest sign-in) are never retried.</item>
     /// </list>
+    /// <para>
+    /// The SDK never uses <c>ConfigureAwait(false)</c>: awaits resume on the caller's context, which in Unity is the
+    /// main thread. WebGL builds have no other thread, so a continuation sent to the thread pool would never run.
+    /// </para>
     /// </summary>
 #pragma warning disable CA1001 // The SemaphoreSlim never allocates a wait handle (only WaitAsync is used): nothing to dispose.
     internal sealed class ApiConnection
@@ -77,7 +81,7 @@ namespace Liveforge.Client
                 return tokens.AccessToken;
             }
 
-            await RefreshAsync(tokens.AccessToken, cancellationToken).ConfigureAwait(false);
+            await RefreshAsync(tokens.AccessToken, cancellationToken);
             return _tokens!.AccessToken;
         }
 
@@ -85,7 +89,7 @@ namespace Liveforge.Client
             string method, string path, object? body, bool authenticated, bool retryable, CancellationToken cancellationToken,
             IDictionary<string, string>? headers = null)
         {
-            var response = await SendAsync(method, path, body, authenticated, retryable, cancellationToken, headers).ConfigureAwait(false);
+            var response = await SendAsync(method, path, body, authenticated, retryable, cancellationToken, headers);
             return Json.Deserialize<T>(response.Body);
         }
 
@@ -109,20 +113,20 @@ namespace Liveforge.Client
                 string? accessToken = null;
                 if (authenticated)
                 {
-                    accessToken = await GetAccessTokenAsync(cancellationToken).ConfigureAwait(false);
+                    accessToken = await GetAccessTokenAsync(cancellationToken);
                     request.Headers["Authorization"] = "Bearer " + accessToken;
                 }
 
                 HttpResponse response;
                 try
                 {
-                    response = await _transport.SendAsync(request, cancellationToken).ConfigureAwait(false);
+                    response = await _transport.SendAsync(request, cancellationToken);
                 }
                 catch (Exception exception) when (!(exception is OperationCanceledException) || !cancellationToken.IsCancellationRequested)
                 {
                     if (retryable && attempt < MaxRetries)
                     {
-                        await _options.Delay(Backoff(attempt), cancellationToken).ConfigureAwait(false);
+                        await _options.Delay(Backoff(attempt), cancellationToken);
                         continue;
                     }
 
@@ -138,7 +142,7 @@ namespace Liveforge.Client
                 if (response.Status == 401 && authenticated && !refreshed)
                 {
                     refreshed = true;
-                    await RefreshAsync(accessToken!, cancellationToken).ConfigureAwait(false);
+                    await RefreshAsync(accessToken!, cancellationToken);
                     attempt--;
                     continue;
                 }
@@ -146,7 +150,7 @@ namespace Liveforge.Client
                 var error = ToException(response);
                 if (retryable && error.IsTransient && attempt < MaxRetries)
                 {
-                    await _options.Delay(error.RetryAfter ?? Backoff(attempt), cancellationToken).ConfigureAwait(false);
+                    await _options.Delay(error.RetryAfter ?? Backoff(attempt), cancellationToken);
                     continue;
                 }
 
@@ -160,7 +164,7 @@ namespace Liveforge.Client
         /// </summary>
         private async Task RefreshAsync(string staleAccessToken, CancellationToken cancellationToken)
         {
-            await _refreshLock.WaitAsync(cancellationToken).ConfigureAwait(false);
+            await _refreshLock.WaitAsync(cancellationToken);
             try
             {
                 if (_tokens != null && _tokens.AccessToken != staleAccessToken)
@@ -169,12 +173,12 @@ namespace Liveforge.Client
                 }
 
                 var refreshToken = _tokens?.RefreshToken ?? StoredValue(StoreKeys.RefreshToken);
-                if (refreshToken != null && await TryRefreshAsync(refreshToken, cancellationToken).ConfigureAwait(false))
+                if (refreshToken != null && await TryRefreshAsync(refreshToken, cancellationToken))
                 {
                     return;
                 }
 
-                if (!await TrySignInAsGuestAgainAsync(cancellationToken).ConfigureAwait(false))
+                if (!await TrySignInAsGuestAgainAsync(cancellationToken))
                 {
                     SetTokens(null);
                     throw new LiveforgeException(401, "client.session_expired", "The session expired. Sign in again.");
@@ -196,7 +200,7 @@ namespace Liveforge.Client
             {
                 var tokens = await SendAsync<AuthTokens>(
                     "POST", "api/v1/auth/refresh", new { refreshToken }, authenticated: false, retryable: false, cancellationToken)
-                    .ConfigureAwait(false);
+                    ;
                 SetTokens(tokens);
                 return true;
             }
@@ -219,7 +223,7 @@ namespace Liveforge.Client
             {
                 var session = await SendAsync<GuestSession>(
                     "POST", "api/v1/auth/guest", new { deviceId, deviceSecret }, authenticated: false, retryable: true, cancellationToken)
-                    .ConfigureAwait(false);
+                    ;
                 SetTokens(session.Tokens);
                 return true;
             }
