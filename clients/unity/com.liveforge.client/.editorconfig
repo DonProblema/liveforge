@@ -1,0 +1,3 @@
+# The package compiles in Unity 6, which supports C# 9: no file-scoped namespaces.
+[*.cs]
+csharp_style_namespace_declarations = block_scoped:warning

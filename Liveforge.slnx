@@ -1,4 +1,7 @@
 <Solution>
+  <Folder Name="/clients/">
+    <Project Path="clients/Liveforge.Client/Liveforge.Client.csproj" />
+  </Folder>
   <Folder Name="/src/">
     <Project Path="src/Liveforge.Api/Liveforge.Api.csproj" />
     <Project Path="src/Liveforge.AppHost/Liveforge.AppHost.csproj" />
