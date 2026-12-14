@@ -1,0 +1,120 @@
+03:51:48,liveforge-perf-api-1,61.53%,95.14MiB / 15.71GiB
+03:51:48,liveforge-perf-redis-1,0.56%,4.207MiB / 15.71GiB
+03:51:48,liveforge-perf-postgres-1,4.73%,63.32MiB / 15.71GiB
+03:51:50,host,32%,-
+03:52:00,liveforge-perf-api-1,78.97%,131.6MiB / 15.71GiB
+03:52:00,liveforge-perf-redis-1,0.62%,4.203MiB / 15.71GiB
+03:52:00,liveforge-perf-postgres-1,4.76%,64.89MiB / 15.71GiB
+03:52:02,host,16%,-
+03:52:12,liveforge-perf-api-1,13.21%,165.4MiB / 15.71GiB
+03:52:12,liveforge-perf-redis-1,0.65%,4.203MiB / 15.71GiB
+03:52:12,liveforge-perf-postgres-1,5.63%,67.71MiB / 15.71GiB
+03:52:14,host,10%,-
+03:52:24,liveforge-perf-api-1,15.83%,186.7MiB / 15.71GiB
+03:52:24,liveforge-perf-redis-1,0.85%,4.188MiB / 15.71GiB
+03:52:24,liveforge-perf-postgres-1,5.78%,69.13MiB / 15.71GiB
+03:52:26,host,9%,-
+03:52:36,liveforge-perf-api-1,21.14%,191.6MiB / 15.71GiB
+03:52:36,liveforge-perf-redis-1,1.00%,4.426MiB / 15.71GiB
+03:52:36,liveforge-perf-postgres-1,7.08%,71.86MiB / 15.71GiB
+03:52:38,host,9%,-
+03:52:48,liveforge-perf-api-1,19.04%,196.5MiB / 15.71GiB
+03:52:48,liveforge-perf-redis-1,0.87%,4.406MiB / 15.71GiB
+03:52:48,liveforge-perf-postgres-1,5.69%,72.45MiB / 15.71GiB
+03:52:49,host,9%,-
+03:52:59,liveforge-perf-api-1,23.62%,201.2MiB / 15.71GiB
+03:52:59,liveforge-perf-redis-1,1.19%,4.363MiB / 15.71GiB
+03:52:59,liveforge-perf-postgres-1,6.22%,74.12MiB / 15.71GiB
+03:53:01,host,10%,-
+03:53:11,liveforge-perf-api-1,17.68%,205MiB / 15.71GiB
+03:53:11,liveforge-perf-redis-1,1.53%,4.586MiB / 15.71GiB
+03:53:11,liveforge-perf-postgres-1,6.48%,74.58MiB / 15.71GiB
+03:53:13,host,10%,-
+03:53:23,liveforge-perf-api-1,22.83%,209.2MiB / 15.71GiB
+03:53:23,liveforge-perf-redis-1,1.21%,4.582MiB / 15.71GiB
+03:53:23,liveforge-perf-postgres-1,7.00%,74.94MiB / 15.71GiB
+03:53:25,host,10%,-
+03:53:35,liveforge-perf-api-1,20.61%,209.5MiB / 15.71GiB
+03:53:35,liveforge-perf-redis-1,1.09%,4.578MiB / 15.71GiB
+03:53:35,liveforge-perf-postgres-1,7.44%,75.49MiB / 15.71GiB
+03:53:36,host,9%,-
+03:53:46,liveforge-perf-api-1,23.97%,213.6MiB / 15.71GiB
+03:53:46,liveforge-perf-redis-1,1.24%,4.578MiB / 15.71GiB
+03:53:46,liveforge-perf-postgres-1,7.05%,75.87MiB / 15.71GiB
+03:53:48,host,9%,-
+03:53:58,liveforge-perf-api-1,21.80%,217.6MiB / 15.71GiB
+03:53:58,liveforge-perf-redis-1,1.24%,4.578MiB / 15.71GiB
+03:53:58,liveforge-perf-postgres-1,8.68%,76.5MiB / 15.71GiB
+03:54:00,host,9%,-
+03:54:10,liveforge-perf-api-1,23.71%,221.5MiB / 15.71GiB
+03:54:10,liveforge-perf-redis-1,1.07%,4.57MiB / 15.71GiB
+03:54:10,liveforge-perf-postgres-1,6.95%,76.87MiB / 15.71GiB
+03:54:12,host,10%,-
+03:54:22,liveforge-perf-api-1,25.16%,221.5MiB / 15.71GiB
+03:54:22,liveforge-perf-redis-1,1.21%,4.559MiB / 15.71GiB
+03:54:22,liveforge-perf-postgres-1,6.86%,80.03MiB / 15.71GiB
+03:54:24,host,9%,-
+03:54:34,liveforge-perf-api-1,26.17%,225.4MiB / 15.71GiB
+03:54:34,liveforge-perf-redis-1,1.30%,4.559MiB / 15.71GiB
+03:54:34,liveforge-perf-postgres-1,7.71%,80.47MiB / 15.71GiB
+03:54:36,host,9%,-
+03:54:46,liveforge-perf-api-1,27.72%,229.9MiB / 15.71GiB
+03:54:46,liveforge-perf-redis-1,1.44%,4.559MiB / 15.71GiB
+03:54:46,liveforge-perf-postgres-1,10.47%,80.73MiB / 15.71GiB
+03:54:48,host,11%,-
+03:54:58,liveforge-perf-api-1,29.51%,234.3MiB / 15.71GiB
+03:54:58,liveforge-perf-redis-1,1.41%,4.555MiB / 15.71GiB
+03:54:58,liveforge-perf-postgres-1,11.51%,81.05MiB / 15.71GiB
+03:55:01,host,10%,-
+03:55:11,liveforge-perf-api-1,23.25%,234.3MiB / 15.71GiB
+03:55:11,liveforge-perf-redis-1,1.16%,4.547MiB / 15.71GiB
+03:55:11,liveforge-perf-postgres-1,11.97%,81.5MiB / 15.71GiB
+03:55:13,host,11%,-
+03:55:23,liveforge-perf-api-1,15.63%,238.5MiB / 15.71GiB
+03:55:23,liveforge-perf-redis-1,0.85%,4.539MiB / 15.71GiB
+03:55:23,liveforge-perf-postgres-1,8.71%,82.16MiB / 15.71GiB
+03:55:25,host,9%,-
+03:55:35,liveforge-perf-api-1,25.42%,242.4MiB / 15.71GiB
+03:55:35,liveforge-perf-redis-1,1.15%,4.535MiB / 15.71GiB
+03:55:35,liveforge-perf-postgres-1,9.44%,82.52MiB / 15.71GiB
+03:55:37,host,9%,-
+03:55:47,liveforge-perf-api-1,23.02%,243.1MiB / 15.71GiB
+03:55:47,liveforge-perf-redis-1,1.24%,4.531MiB / 15.71GiB
+03:55:47,liveforge-perf-postgres-1,11.14%,82.97MiB / 15.71GiB
+03:55:49,host,10%,-
+03:55:59,liveforge-perf-api-1,19.26%,246.8MiB / 15.71GiB
+03:55:59,liveforge-perf-redis-1,0.85%,4.527MiB / 15.71GiB
+03:55:59,liveforge-perf-postgres-1,7.35%,82.91MiB / 15.71GiB
+03:56:01,host,9%,-
+03:56:11,liveforge-perf-api-1,24.47%,246.8MiB / 15.71GiB
+03:56:11,liveforge-perf-redis-1,1.21%,4.516MiB / 15.71GiB
+03:56:11,liveforge-perf-postgres-1,8.39%,83.17MiB / 15.71GiB
+03:56:13,host,9%,-
+03:56:23,liveforge-perf-api-1,20.57%,253.4MiB / 15.71GiB
+03:56:23,liveforge-perf-redis-1,1.38%,4.5MiB / 15.71GiB
+03:56:23,liveforge-perf-postgres-1,13.12%,83.82MiB / 15.71GiB
+03:56:25,host,10%,-
+03:56:35,liveforge-perf-api-1,20.79%,255.3MiB / 15.71GiB
+03:56:35,liveforge-perf-redis-1,1.06%,4.496MiB / 15.71GiB
+03:56:35,liveforge-perf-postgres-1,10.38%,84.61MiB / 15.71GiB
+03:56:37,host,9%,-
+03:56:47,liveforge-perf-api-1,18.47%,256.3MiB / 15.71GiB
+03:56:47,liveforge-perf-redis-1,0.89%,4.492MiB / 15.71GiB
+03:56:47,liveforge-perf-postgres-1,14.60%,78.9MiB / 15.71GiB
+03:56:49,host,9%,-
+03:56:59,liveforge-perf-api-1,19.72%,256.2MiB / 15.71GiB
+03:56:59,liveforge-perf-redis-1,0.96%,4.484MiB / 15.71GiB
+03:56:59,liveforge-perf-postgres-1,5.00%,79.07MiB / 15.71GiB
+03:57:01,host,8%,-
+03:57:11,liveforge-perf-api-1,15.68%,256MiB / 15.71GiB
+03:57:11,liveforge-perf-redis-1,1.01%,4.473MiB / 15.71GiB
+03:57:11,liveforge-perf-postgres-1,5.05%,79.43MiB / 15.71GiB
+03:57:13,host,6%,-
+03:57:23,liveforge-perf-api-1,7.09%,256MiB / 15.71GiB
+03:57:23,liveforge-perf-redis-1,0.74%,4.438MiB / 15.71GiB
+03:57:23,liveforge-perf-postgres-1,1.71%,79.42MiB / 15.71GiB
+03:57:25,host,4%,-
+03:57:35,liveforge-perf-api-1,5.12%,255.9MiB / 15.71GiB
+03:57:35,liveforge-perf-redis-1,0.68%,4.594MiB / 15.71GiB
+03:57:35,liveforge-perf-postgres-1,0.88%,79.36MiB / 15.71GiB
+03:57:37,host,3%,-

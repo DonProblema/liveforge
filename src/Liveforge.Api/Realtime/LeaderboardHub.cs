@@ -1,4 +1,6 @@
+using Liveforge.Api.Authentication;
 using Liveforge.Application.Leaderboards;
+using Liveforge.Application.Presence;
 using Liveforge.Domain.Leaderboards;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
@@ -8,11 +10,18 @@ namespace Liveforge.Api.Realtime;
 /// <summary>
 /// Live leaderboards. Every connection is a signed-in player: <c>Overtaken</c> goes to the player it concerns,
 /// and <c>TopChanged</c> to the connections watching a leaderboard. Clients call the methods below.
+/// A connection here also makes the player online (see <see cref="LobbyHub"/>).
 /// </summary>
 [Authorize]
-public sealed class LeaderboardHub(GetLeaderboardHandler getLeaderboard) : Hub<ILeaderboardClient>
+public sealed class LeaderboardHub(GetLeaderboardHandler getLeaderboard, PresenceTracker presence) : Hub<ILeaderboardClient>
 {
     public const string Path = "/hubs/leaderboards";
+
+    // Not cancellable: every connect is counted exactly once, matching the disconnect that will follow.
+    public override Task OnConnectedAsync() => presence.ConnectedAsync(Context.User!.GetPlayerId(), CancellationToken.None);
+
+    public override Task OnDisconnectedAsync(Exception? exception) =>
+        presence.DisconnectedAsync(Context.User!.GetPlayerId(), CancellationToken.None);
 
     /// <summary>How many rows <c>TopChanged</c> carries.</summary>
     public const int TopSize = 10;

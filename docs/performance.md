@@ -39,7 +39,7 @@ The closed model: 1,000 virtual users, each a real player with think times, ramp
 
 Since rewards were added (2026-12-12), shoppers also claim their daily reward first, and 20% double-tap it. The
 results on this page come from earlier runs; the new step was checked with the `smoke` profile (0 errors, every
-consistency check at 0 violations, including the two reward checks).
+consistency check at 0 violations, including the two reward checks: [raw output](../perf/results/smoke-20261212T135658Z.txt)).
 
 Results ([raw output](../perf/results/load-20261210T194457Z.txt)):
 
@@ -84,6 +84,22 @@ Results ([raw output](../perf/results/load-20261211T223023Z.txt)):
 
 Holding connections and pushing updates costs the API CPU, not latency. That is the number to watch when sizing
 replicas for connection-heavy traffic.
+
+### With presence and rewards
+
+Since lobby presence ([ADR-0012](adr/0012-lobby-presence-in-redis.md)), every watcher's connection also makes it
+online. Each watcher checks that the lobby counts it, and after the run `perf/run.sh` fails if anyone is still
+online. Shoppers also claim their daily reward and sometimes double-tap it. Same mix, same 1,000 users
+([raw output](../perf/results/load-20261213T035116Z.txt)):
+
+| | |
+|---|---|
+| Checks | 50,038 of 50,038 passed, including "online while connected" and daily-claim replays |
+| HTTP | 46,941 requests, 0 failed; p95 0.43 ms (top) to 6.35 ms (result submission); `GET /presence/lobby` 2.07 ms |
+| Connections | 1,066 sessions; connect p95 1.1 ms; 8,283 live top updates |
+| After the run | **0 players still online**: every disconnect was recorded, with no ghosts |
+| Peak CPU | API 79% of one core (74% before presence), Postgres 15% |
+| Consistency checks | all 0, including the two reward checks |
 
 ## 2. Throughput: how far one instance goes
 

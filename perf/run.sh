@@ -61,6 +61,15 @@ set +e
 VERIFY_EXIT=${PIPESTATUS[0]}
 set -e
 
+echo "==> Presence check: every client has disconnected, so nobody may still be online"
+PRESENCE_EXIT=1
+for _ in $(seq 1 15); do
+  ONLINE=$("${COMPOSE[@]}" exec -T redis redis-cli -p 56379 ZCOUNT 'lf:{presence}:online' "($(date +%s%3N)" +inf | tr -d '\r')
+  if [[ "$ONLINE" == "0" ]]; then PRESENCE_EXIT=0; break; fi
+  sleep 1
+done
+echo "players still online: $ONLINE" | tee -a "$RESULTS/$PROFILE-$STAMP.txt"
+
 kill "$STATS_PID" 2>/dev/null || true
 if [[ "$PROFILE" == "capacity" ]]; then
   echo "==> Latency per load step"
@@ -73,6 +82,11 @@ awk -F, '{ gsub("%", "", $3); if ($3 + 0 > peak[$2]) peak[$2] = $3 + 0 }
 
 if [[ "${KEEP_STACK:-0}" != "1" ]]; then
   "${COMPOSE[@]}" down -v > /dev/null 2>&1
+fi
+
+if [[ "$PRESENCE_EXIT" != "0" ]]; then
+  echo "==> Presence check FAILED: players left online after disconnecting" >&2
+  exit 3
 fi
 
 if [[ "$VERIFY_EXIT" != "0" ]]; then

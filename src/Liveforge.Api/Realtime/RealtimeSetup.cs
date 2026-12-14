@@ -29,6 +29,7 @@ internal static class RealtimeSetup
         services.AddSingleton<LeaderboardEventQueue>();
         services.Replace(ServiceDescriptor.Singleton<ILeaderboardEvents>(sp => sp.GetRequiredService<LeaderboardEventQueue>()));
         services.AddHostedService<LeaderboardNotifier>();
+        services.AddHostedService<PresenceService>();
 
         return services;
     }
@@ -36,6 +37,7 @@ internal static class RealtimeSetup
     public static WebApplication MapLiveforgeHubs(this WebApplication app)
     {
         app.MapHub<LeaderboardHub>(LeaderboardHub.Path);
+        app.MapHub<LobbyHub>(LobbyHub.Path);
         return app;
     }
 

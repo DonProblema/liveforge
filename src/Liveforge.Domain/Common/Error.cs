@@ -9,6 +9,8 @@ public enum ErrorType
     Unauthorized,
     /// <summary>Well-formed, but the server refuses to accept it (e.g. an implausible score).</summary>
     Unprocessable,
+    /// <summary>A dependency is down for now; the same request may succeed later.</summary>
+    Unavailable,
 }
 
 /// <summary>
@@ -29,4 +31,6 @@ public sealed record Error(string Code, string Description, ErrorType Type)
     public static Error Unauthorized(string code, string description) => new(code, description, ErrorType.Unauthorized);
 
     public static Error Unprocessable(string code, string description) => new(code, description, ErrorType.Unprocessable);
+
+    public static Error Unavailable(string code, string description) => new(code, description, ErrorType.Unavailable);
 }
