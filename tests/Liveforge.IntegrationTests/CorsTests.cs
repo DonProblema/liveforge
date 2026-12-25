@@ -42,6 +42,16 @@ public sealed class CorsTests(LiveforgeApiFactory factory)
     }
 
     [Fact]
+    public async Task AConfiguredOrigin_MayCancelAMatchmakingSearch()
+    {
+        using var client = Client();
+
+        var response = await client.SendAsync(Preflight(GameOrigin, "DELETE", "authorization"), Ct);
+
+        response.Headers.GetValues("Access-Control-Allow-Methods").Single().ShouldContain("DELETE");
+    }
+
+    [Fact]
     public async Task Responses_ExposeTheHeadersTheSdkReads()
     {
         using var client = Client();

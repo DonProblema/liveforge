@@ -28,6 +28,7 @@ internal static class RealtimeSetup
 
         services.AddSingleton<LeaderboardEventQueue>();
         services.Replace(ServiceDescriptor.Singleton<ILeaderboardEvents>(sp => sp.GetRequiredService<LeaderboardEventQueue>()));
+        services.Replace(ServiceDescriptor.Singleton<IMatchmakingEvents, MatchmakingNotifier>());
         services.AddHostedService<LeaderboardNotifier>();
         services.AddHostedService<PresenceService>();
 

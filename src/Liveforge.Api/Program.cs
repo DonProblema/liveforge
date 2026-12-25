@@ -55,6 +55,7 @@ app.MapAuthEndpoints();
 app.MapPlayerEndpoints();
 app.MapLeaderboardEndpoints();
 app.MapMatchEndpoints();
+app.MapMatchmakingEndpoints();
 app.MapEconomyEndpoints();
 app.MapRewardEndpoints();
 app.MapPresenceEndpoints();

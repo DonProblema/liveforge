@@ -42,8 +42,11 @@ public sealed class LiveforgeApiFactory : WebApplicationFactory<Program>, IAsync
         // "every ended season" would interfere across tests.
         builder.UseSetting("Leaderboards:Rollover:Enabled", "false");
 
+        // Tests wait for rounds of matchmaking to happen (or not to).
+        builder.UseSetting("Matchmaking:TickInterval", "00:00:00.200");
+
         // Many tests play as the same kind of client; RateLimitTests lowers these to check the limiter itself.
-        foreach (var policy in new[] { "StartMatch", "SubmitScore", "Purchase", "ClaimReward" })
+        foreach (var policy in new[] { "StartMatch", "SubmitScore", "FindOpponent", "Purchase", "ClaimReward" })
         {
             builder.UseSetting($"RateLimiting:Players:{policy}:Burst", "1000");
             builder.UseSetting($"RateLimiting:Players:{policy}:PermitsPerMinute", "60000");
