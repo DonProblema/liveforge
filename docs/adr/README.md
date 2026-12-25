@@ -19,3 +19,4 @@ context, decision, consequences. ADRs are immutable once accepted; a later ADR c
 | [0011](0011-rewards-daily-streaks-and-season-prizes.md) | Rewards: daily streaks and season prizes, granted exactly once | Accepted |
 | [0012](0012-lobby-presence-in-redis.md) | Lobby presence: Redis entries renewed by heartbeat, one broadcast per interval | Accepted |
 | [0013](0013-unity-client-sdk.md) | Unity client SDK: one C# core, tested in .NET, with pluggable platform seams | Accepted |
+| [0014](0014-matchmaking-with-a-redis-queue.md) | Matchmaking: score duels, Elo ratings and a Redis queue | Accepted |

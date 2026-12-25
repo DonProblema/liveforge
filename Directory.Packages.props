@@ -45,6 +45,12 @@
       Remove this pin once IdentityModel depends on a fixed version.
     -->
     <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
+    <!--
+      Transitive (via Aspire.Hosting, local orchestration only), pinned to a patched build: Aspire 17.0.1 resolves
+      18.1.0, which is affected by GHSA-r5w3-c3gf-w53h (high).
+      Remove this pin once Aspire depends on a fixed version.
+    -->
+    <PackageVersion Include="YamlDotNet" Version="18.1.2" />
   </ItemGroup>
   <ItemGroup Label="Service defaults / observability">
     <PackageVersion Include="Microsoft.Extensions.Http.Resilience" Version="10.11.1" />

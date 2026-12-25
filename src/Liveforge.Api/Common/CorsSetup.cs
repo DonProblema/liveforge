@@ -26,7 +26,7 @@ internal static class CorsSetup
 
         return services.AddCors(options => options.AddDefaultPolicy(policy => policy
             .SetIsOriginAllowed(origin => origins.Contains(origin) || (allowLocalhost && IsLocalhost(origin)))
-            .WithMethods(HttpMethods.Get, HttpMethods.Post, HttpMethods.Patch)
+            .WithMethods(HttpMethods.Get, HttpMethods.Post, HttpMethods.Patch, HttpMethods.Delete)
             .WithHeaders("Authorization", "Content-Type", "Idempotency-Key")
             .WithExposedHeaders(ExposedHeaders)
             .SetPreflightMaxAge(TimeSpan.FromHours(1))));

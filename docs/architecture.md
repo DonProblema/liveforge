@@ -18,8 +18,8 @@ flowchart LR
 ```
 
 **PostgreSQL is the system of record.** Redis only holds data that can be rebuilt from Postgres (leaderboard sorted
-sets, caches) or that is ephemeral by nature (rate-limit counters, presence). Losing Redis degrades latency, never
-correctness.
+sets, caches) or that is ephemeral by nature (rate-limit counters, presence, the matchmaking queue). Losing Redis degrades latency and pauses
+matchmaking, never correctness.
 
 ## Layers
 

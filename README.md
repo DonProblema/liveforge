@@ -11,7 +11,7 @@ concurrency, idempotency, observability and measured load.**
 It exists to show, in working code, how the systems that keep players connected are built and *why* they are built
 that way. The design decisions are written down as [ADRs](docs/adr/README.md).
 
-> 🚧 **Status:** MVP done: accounts, seasonal leaderboards, server-validated scores and a virtual economy, load-tested and deployable to Azure Container Apps. Phase 2 so far: live leaderboards over SignalR, rewards (daily streaks, season prizes) and lobby presence. Phase 3 started with a [Unity client SDK](clients/unity/com.liveforge.client). See the [roadmap](#roadmap).
+> 🚧 **Status:** MVP done: accounts, seasonal leaderboards, server-validated scores and a virtual economy, load-tested and deployable to Azure Container Apps. Phase 2 so far: live leaderboards over SignalR, rewards (daily streaks, season prizes) and lobby presence. Phase 3 so far: a [Unity client SDK](clients/unity/com.liveforge.client) and matchmaking by level. See the [roadmap](#roadmap).
 
 ## Architecture
 
@@ -24,7 +24,8 @@ flowchart LR
     api -->|OTLP| otel["Aspire dashboard /<br/>OpenTelemetry"]
 ```
 
-PostgreSQL is the system of record; Redis holds only projections that can be rebuilt from it.
+PostgreSQL is the system of record; Redis holds only projections that can be rebuilt from it, and short-lived state
+(rate limits, presence, the matchmaking queue).
 More in [docs/architecture.md](docs/architecture.md).
 
 | Layer | Responsibility |
@@ -79,6 +80,12 @@ Interactive reference (Scalar) at `/scalar`; OpenAPI document at `/openapi/v1.js
 | `GET /api/v1/leaderboards/{key}/me?range=5` | My rank and score plus the players around me |
 | `POST /api/v1/matches` | Start a match on a leaderboard; returns the match id and its signing key |
 | `POST /api/v1/matches/{id}/result` | Submit the signed result; returns personal best and current rank |
+| `POST /api/v1/matchmaking/ticket` | Look for an opponent of my level in a mode; joining again continues the same search |
+| `GET /api/v1/matchmaking/ticket` | How my search is going, or the duel it found; polling keeps the search alive |
+| `DELETE /api/v1/matchmaking/ticket` | Stop searching |
+| `POST /api/v1/duels/{id}/start` | Start my one attempt in a duel; its result is submitted like any match |
+| `GET /api/v1/duels/{id}` | A duel of mine; scores and rating changes once settled |
+| `GET /api/v1/players/me/ratings` | My rating in each mode |
 | `GET /api/v1/store/offers` | Store catalog |
 | `POST /api/v1/store/purchases` | Buy an offer; requires an `Idempotency-Key` header |
 | `GET /api/v1/players/me/wallet` | Balances (a new wallet starts with a welcome grant) |
@@ -112,6 +119,8 @@ never slow down a score submission: [ADR-0010](docs/adr/0010-live-leaderboards-w
 until both disconnect, and players of a crashed instance expire within 45 s, so there are no ghosts. A deploy takes its
 players offline at once: [ADR-0012](docs/adr/0012-lobby-presence-in-redis.md).
 
+**Matchmaking.** The lobby hub also sends `MatchFound(duel)` and `DuelSettled(duel)` to the player concerned.
+
 How sessions, token rotation and reuse detection work: [ADR-0004](docs/adr/0004-authentication-and-sessions.md).
 Why a device id alone is not a credential: [ADR-0005](docs/adr/0005-guest-accounts-with-device-secrets.md).
 How rankings stay correct when Redis loses data, and how seasons close atomically:
@@ -137,6 +146,24 @@ POST /api/v1/matches/019b…/result
 
 Retrying the same result is safe: it returns the same outcome (only `rank` is live and may have moved). Implausible results get `422` with a stable code
 (`matches.too_short`, `matches.score_rate_too_high`, …), and starting matches too fast gets `429` with `Retry-After`.
+
+### Dueling someone of your level
+
+```http
+POST /api/v1/matchmaking/ticket
+{ "leaderboard": "endless-run" }
+
+200 { "status": "Searching", "search": { "rating": 1000, "ratingGap": 50, "expiresAt": "…", … } }
+
+GET /api/v1/matchmaking/ticket        (every ~5 s; MatchFound on /hubs/lobby tells you sooner)
+
+200 { "status": "Matched", "duel": { "duelId": "019b…", "startBy": "…", "opponent": { "displayName": "Ada", "rating": 1012, … } } }
+```
+
+Each player gets one attempt (`POST /duels/{id}/start`, then the usual signed result), and the better score wins. The
+accepted rating gap starts narrow and widens while a player waits. Pairs are claimed atomically, so with any number of
+API instances nobody is matched twice, and a player who cancels or disconnects drops out of the queue:
+[ADR-0014](docs/adr/0014-matchmaking-with-a-redis-queue.md).
 
 ### Buying without double spending
 
@@ -239,7 +266,7 @@ deploy step, OIDC from GitHub Actions): [ADR-0009](docs/adr/0009-deployment-on-a
 **Phase 3**
 - [x] Unity client SDK: UPM package, WebGL-ready, tested against the real API ([ADR-0013](docs/adr/0013-unity-client-sdk.md))
 - [ ] Unity sample game: [Running Worker](https://github.com/DonProblema/running-worker) on Liveforge
-- [ ] Basic MMR matchmaking with a Redis queue
+- [x] Basic MMR matchmaking: score duels, Elo ratings, a Redis queue that widens with the wait ([ADR-0014](docs/adr/0014-matchmaking-with-a-redis-queue.md))
 
 ## License
 
