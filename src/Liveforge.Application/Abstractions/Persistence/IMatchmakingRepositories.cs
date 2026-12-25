@@ -14,6 +14,9 @@ public interface IDuelRepository
     /// <summary>Open duels that neither player can change any more, oldest first.</summary>
     Task<IReadOnlyList<Guid>> GetSettleableAsync(DateTimeOffset now, int limit, CancellationToken cancellationToken);
 
+    /// <summary>Whether any duel is still being played or waiting to be settled.</summary>
+    Task<bool> AnyOpenAsync(CancellationToken cancellationToken);
+
     /// <summary>The match sessions started for a duel.</summary>
     Task<IReadOnlyList<MatchSession>> GetMatchesAsync(Duel duel, CancellationToken cancellationToken);
 

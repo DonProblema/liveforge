@@ -34,6 +34,9 @@ internal sealed class DuelRepository(LiveforgeDbContext dbContext) : IDuelReposi
             .ToListAsync(cancellationToken);
     }
 
+    public Task<bool> AnyOpenAsync(CancellationToken cancellationToken) =>
+        dbContext.Duels.AsNoTracking().AnyAsync(d => d.Status == DuelStatus.Open, cancellationToken);
+
     public async Task<IReadOnlyList<MatchSession>> GetMatchesAsync(Duel duel, CancellationToken cancellationToken)
     {
         var ids = duel.Players.Where(p => p.MatchId is not null).Select(p => p.MatchId!.Value).ToArray();

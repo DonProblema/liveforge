@@ -65,6 +65,7 @@ public static class DependencyInjection
         builder.Services.AddScoped<ISeasonPrizeStore, SeasonPrizeStore>();
         builder.Services.AddSingleton<IPlayerRateLimiter, RedisPlayerRateLimiter>();
         builder.Services.AddSingleton<IPresenceStore, RedisPresenceStore>();
+        builder.Services.AddSingleton<MatchmakingSignal>();
         builder.Services.AddSingleton<IMatchmakingStore, RedisMatchmakingStore>();
         builder.Services.AddHostedService<MatchmakingService>();
         builder.Services.AddOptions<SeasonRolloverOptions>()

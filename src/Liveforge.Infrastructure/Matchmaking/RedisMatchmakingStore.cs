@@ -17,7 +17,7 @@ namespace Liveforge.Infrastructure.Matchmaking;
 /// Every key shares the <c>{matchmaking}</c> hash tag, so the scripts also run on Redis Cluster. "One ticket per
 /// player" spans modes, which is why the modes are not spread over slots.
 /// </summary>
-internal sealed class RedisMatchmakingStore(IConnectionMultiplexer redis) : IMatchmakingStore
+internal sealed class RedisMatchmakingStore(IConnectionMultiplexer redis, MatchmakingSignal signal) : IMatchmakingStore
 {
     private const string Prefix = "lf:{matchmaking}:";
     private static readonly RedisKey Modes = Prefix + "modes";
@@ -122,17 +122,18 @@ internal sealed class RedisMatchmakingStore(IConnectionMultiplexer redis) : IMat
 
     private IDatabase Db => redis.GetDatabase();
 
-    public Task<QueueTicket> EnqueueAsync(QueueTicket ticket, TimeSpan lease, CancellationToken cancellationToken) =>
-        Guard(async () => ParseTicket(ticket.PlayerId, await Db.ScriptEvaluateAsync(
+    public async Task<QueueTicket> EnqueueAsync(QueueTicket ticket, TimeSpan lease, CancellationToken cancellationToken) =>
+        WakeIfWaiting(await Guard(async () => ParseTicket(ticket.PlayerId, await Db.ScriptEvaluateAsync(
             EnqueueScript,
             [TicketKey(ticket.PlayerId), QueueKey(ticket.LeaderboardId), Modes],
             [
                 Id(ticket.PlayerId), Id(ticket.TicketId), Id(ticket.LeaderboardId), ticket.Rating,
                 ticket.QueuedAt.ToUnixTimeMilliseconds(), Ms(lease),
-            ]))!);
+            ]))))!;
 
-    public Task<QueueTicket?> RenewAsync(Guid playerId, TimeSpan lease, CancellationToken cancellationToken) =>
-        Guard(async () => ParseTicket(playerId, await Db.ScriptEvaluateAsync(RenewScript, [TicketKey(playerId)], [Ms(lease)])));
+    public async Task<QueueTicket?> RenewAsync(Guid playerId, TimeSpan lease, CancellationToken cancellationToken) =>
+        WakeIfWaiting(await Guard(async () =>
+            ParseTicket(playerId, await Db.ScriptEvaluateAsync(RenewScript, [TicketKey(playerId)], [Ms(lease)]))));
 
     public Task<CancelOutcome> CancelAsync(Guid playerId, CancellationToken cancellationToken) =>
         Guard(async () => (string)(await Db.ScriptEvaluateAsync(CancelScript, [TicketKey(playerId)], [Prefix, Id(playerId)]))! switch
@@ -179,6 +180,20 @@ internal sealed class RedisMatchmakingStore(IConnectionMultiplexer redis) : IMat
 
     public Task ForgetDuelAsync(Guid playerId, Guid duelId, CancellationToken cancellationToken) =>
         Guard(() => Db.ScriptEvaluateAsync(ForgetScript, [TicketKey(playerId)], [Id(duelId)]));
+
+    /// <summary>
+    /// The job of this instance may be resting. Polling wakes it too, so a player whose first instance went away is
+    /// looked after by the one that answers them now.
+    /// </summary>
+    private QueueTicket? WakeIfWaiting(QueueTicket? ticket)
+    {
+        if (ticket is { DuelId: null })
+        {
+            signal.Raise();
+        }
+
+        return ticket;
+    }
 
     private static QueueTicket? ParseTicket(Guid playerId, RedisResult result)
     {
