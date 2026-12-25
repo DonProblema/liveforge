@@ -65,6 +65,22 @@ jobs:
           path: ./TestResults
           retention-days: 14
 
+  # The showcase page (clients/showcase) has no dependencies and no build: Node only runs its tests.
+  showcase:
+    name: Test showcase page
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+
+      - name: Test
+        working-directory: clients/showcase
+        run: npm test
+
   # The deployment templates (infra/, ADR-0009) are compiled and linted on every change; CI does not deploy.
   validate-infra:
     name: Validate Bicep templates
