@@ -35,7 +35,8 @@ More in [docs/architecture.md](docs/architecture.md).
 | `Liveforge.Domain` | Entities and invariants, no framework dependencies |
 | `Liveforge.Infrastructure` | EF Core (Postgres) and Redis adapters |
 | `Liveforge.AppHost` | Aspire orchestration for local development |
-| `clients/` | Unity client SDK: a UPM package whose C# core is also built and tested in .NET |
+| `clients/unity` | Unity client SDK: a UPM package whose C# core is also built and tested in .NET |
+| `clients/showcase` | [A web page](clients/showcase/README.md) that plays, cheats and pays twice against a live server, and shows every answer |
 
 ## Run it
 
