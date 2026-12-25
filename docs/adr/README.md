@@ -21,3 +21,4 @@ context, decision, consequences. ADRs are immutable once accepted; a later ADR c
 | [0013](0013-unity-client-sdk.md) | Unity client SDK: one C# core, tested in .NET, with pluggable platform seams | Accepted |
 | [0014](0014-matchmaking-with-a-redis-queue.md) | Matchmaking: score duels, Elo ratings and a Redis queue | Accepted |
 | [0015](0015-giving-up-a-duel.md) | Giving up a duel | Accepted |
+| [0016](0016-a-demo-that-sleeps.md) | A public demo that costs nothing while nobody looks | Accepted |

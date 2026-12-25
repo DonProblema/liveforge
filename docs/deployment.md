@@ -2,7 +2,7 @@
 
 Liveforge deploys to **Azure Container Apps** with Bicep templates ([`infra/`](../infra)) and a manual GitHub
 Actions workflow ([`deploy.yml`](../.github/workflows/deploy.yml)). [ADR-0009](adr/0009-deployment-on-azure-container-apps.md)
-explains why it is built this way.
+explains why it is built this way. For a public demo that sleeps when nobody uses it, see [demo.md](demo.md).
 
 ```
                      Internet
