@@ -69,6 +69,8 @@ public sealed class GetTicketTests
         public Task<IReadOnlyList<Guid>> GetSettleableAsync(DateTimeOffset now, int limit, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 
+        public Task<bool> AnyOpenAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
+
         public Task<IReadOnlyList<MatchSession>> GetMatchesAsync(Duel duel, CancellationToken cancellationToken) => throw new NotSupportedException();
 
         public void Add(Duel duel) => throw new NotSupportedException();

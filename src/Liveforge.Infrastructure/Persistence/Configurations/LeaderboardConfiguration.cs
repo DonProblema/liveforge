@@ -36,7 +36,8 @@ internal sealed class LeaderboardConfiguration : IEntityTypeConfiguration<Leader
                     MaxScore = 10_000_000L,
                     MaxScorePerSecond = (double?)2_000,
                     ScoreIsRunTimeMilliseconds = false,
-                    MinMatchDuration = TimeSpan.FromSeconds(15),
+                    // A first-timer who never jumps loses their three lives in Running Worker in 6.5 to 15 s.
+                    MinMatchDuration = TimeSpan.FromSeconds(5),
                     MaxMatchDuration = TimeSpan.FromHours(1),
                 },
                 new
@@ -61,7 +62,7 @@ internal sealed class LeaderboardConfiguration : IEntityTypeConfiguration<Leader
                 Key = LeaderboardKey.FromTrusted("endless-run"),
                 Name = "Endless Run",
                 SortOrder = SortOrder.HigherIsBetter,
-                ResetSchedule = ResetSchedule.Weekly,
+                ResetSchedule = ResetSchedule.Monthly,
                 CreatedAt = seededAt,
             },
             new

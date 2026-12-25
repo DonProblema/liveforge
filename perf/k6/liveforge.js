@@ -14,7 +14,7 @@ import { Counter, Rate } from 'k6/metrics';
 import { BASE_URL, Client, newGuest, randomBetween, signResult, uuid } from './lib.js';
 
 const LEADERBOARD = __ENV.LEADERBOARD || 'endless-run';
-const MIN_MATCH_SECONDS = 16; // the seeded mode rejects matches shorter than 15 s
+const MIN_MATCH_SECONDS = 16; // the seeded mode accepts 5 s; kept at 16 so results stay comparable with past runs
 const MAX_SCORE_PER_SECOND = 1500; // below the mode's 2000/s plausibility limit
 
 const PROFILES = {

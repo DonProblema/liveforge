@@ -1,4 +1,5 @@
 using Liveforge.Application.Abstractions.Matchmaking;
+using Liveforge.Application.Abstractions.Persistence;
 using Liveforge.Application.Matchmaking;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -11,25 +12,46 @@ namespace Liveforge.Infrastructure.Matchmaking;
 /// Pairs the queue and settles finished duels on a timer. Every instance ticks and one of them works each interval
 /// (a short Redis lock), so a crashed instance is replaced on the next tick. The lock only saves work: both steps
 /// stay correct if two instances run them at once. Without Redis there is no queue, but duels still settle.
+/// <para>
+/// With nobody waiting and no duel being played it rests: it looks again when a player of this instance starts
+/// searching, or after <see cref="MatchmakingOptions.IdleTickInterval"/>. An empty server then leaves Redis and Postgres
+/// alone, which is what lets a serverless database go to sleep.
+/// </para>
 /// </summary>
 internal sealed partial class MatchmakingService(
     IServiceScopeFactory scopeFactory,
     IMatchmakingStore store,
+    MatchmakingSignal signal,
     TimeProvider timeProvider,
     IOptions<MatchmakingOptions> options,
     ILogger<MatchmakingService> logger) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        using var timer = new PeriodicTimer(options.Value.TickInterval, timeProvider);
+        var resting = false;
         try
         {
-            while (await timer.WaitForNextTickAsync(stoppingToken))
+            while (!stoppingToken.IsCancellationRequested)
             {
+                if (resting)
+                {
+                    await signal.WaitAsync(options.Value.IdleTickInterval, timeProvider, stoppingToken);
+                }
+                else
+                {
+                    await Task.Delay(options.Value.TickInterval, timeProvider, stoppingToken);
+                }
+
+                // Losing the lock says nothing about whether there is work: only a round of our own may decide to rest.
                 if (await RunAsync("tick", _ => store.TryBeginTickAsync(options.Value.TickInterval, stoppingToken), whenFailed: true))
                 {
-                    await RunAsync("pair", Pair, whenFailed: 0);
-                    await RunAsync("settle", Settle, whenFailed: 0);
+                    var paired = await RunAsync("pair", Pair, whenFailed: 0);
+                    var settled = await RunAsync("settle", Settle, whenFailed: 0);
+                    resting = paired == 0 && settled == 0 && !await RunAsync("look", IsAnythingGoingOn, whenFailed: true);
+                }
+                else
+                {
+                    resting = false;
                 }
             }
         }
@@ -43,6 +65,10 @@ internal sealed partial class MatchmakingService(
 
         Task<int> Settle(IServiceProvider services) =>
             services.GetRequiredService<SettleDuelsHandler>().HandleAsync(stoppingToken);
+
+        async Task<bool> IsAnythingGoingOn(IServiceProvider services) =>
+            (await store.GetModesAsync(stoppingToken)).Count > 0
+            || await services.GetRequiredService<IDuelRepository>().AnyOpenAsync(stoppingToken);
     }
 
     /// <summary>Runs a step in its own scope and keeps the loop alive if it fails: the next tick retries.</summary>

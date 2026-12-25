@@ -360,7 +360,7 @@ namespace Liveforge.Infrastructure.Persistence.Migrations
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             Key = "endless-run",
                             Name = "Endless Run",
-                            ResetSchedule = "Weekly",
+                            ResetSchedule = "Monthly",
                             SortOrder = "HigherIsBetter"
                         },
                         new
@@ -1040,7 +1040,7 @@ namespace Liveforge.Infrastructure.Persistence.Migrations
                                     MaxMatchDuration = new TimeSpan(0, 1, 0, 0, 0),
                                     MaxScore = 10000000L,
                                     MaxScorePerSecond = 2000.0,
-                                    MinMatchDuration = new TimeSpan(0, 0, 0, 15, 0),
+                                    MinMatchDuration = new TimeSpan(0, 0, 0, 5, 0),
                                     MinScore = 0L,
                                     ScoreIsRunTimeMilliseconds = false
                                 },

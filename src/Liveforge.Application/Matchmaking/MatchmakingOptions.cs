@@ -12,6 +12,14 @@ public sealed class MatchmakingOptions : IValidatableObject
     public TimeSpan TickInterval { get; set; } = TimeSpan.FromSeconds(1);
 
     /// <summary>
+    /// How often an instance looks for work when it knows of none: nobody waiting and no duel being played. A player
+    /// who starts searching wakes their instance at once, so this only bounds how long a duel left behind by a crashed
+    /// instance waits. Longer lets a scale-to-zero database sleep.
+    /// </summary>
+    [Range(typeof(TimeSpan), "00:00:00.100", "01:00:00")]
+    public TimeSpan IdleTickInterval { get; set; } = TimeSpan.FromSeconds(30);
+
+    /// <summary>
     /// How long a player stays in the queue without polling their ticket. Short, because a player who left but is still
     /// queued becomes somebody's no-show; long enough to survive a couple of lost polls (clients poll every ~5 s).
     /// </summary>
@@ -37,6 +45,12 @@ public sealed class MatchmakingOptions : IValidatableObject
 
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
+        if (IdleTickInterval < TickInterval)
+        {
+            yield return new ValidationResult(
+                "Matchmaking:IdleTickInterval must be at least Matchmaking:TickInterval.", [nameof(IdleTickInterval)]);
+        }
+
         if (MaxRatingGap < InitialRatingGap)
         {
             yield return new ValidationResult(

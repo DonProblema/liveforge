@@ -137,7 +137,7 @@ the mode's plausibility limits, measured against the duration the server itself 
 POST /api/v1/matches
 { "leaderboard": "endless-run" }
 
-201 { "matchId": "019b…", "signingKey": "q3J…", "expiresAt": "…", "minDurationSeconds": 15 }
+201 { "matchId": "019b…", "signingKey": "q3J…", "expiresAt": "…", "minDurationSeconds": 5 }
 
 POST /api/v1/matches/019b…/result
 { "score": 4200, "signature": "<Base64Url(HMAC-SHA256(signingKey, \"{matchId:N}:4200\"))>" }
@@ -245,7 +245,8 @@ perf/run.sh load       # or smoke | stress | capacity; needs Linux, .NET 10 SDK,
 
 See [docs/adr](docs/adr/README.md). Deployment to Azure Container Apps (private network, Key Vault, migrations as a
 deploy step, OIDC from GitHub Actions): [ADR-0009](docs/adr/0009-deployment-on-azure-container-apps.md) and
-[docs/deployment.md](docs/deployment.md).
+[docs/deployment.md](docs/deployment.md). A cheaper variant for a public demo that sleeps when nobody uses it:
+[ADR-0016](docs/adr/0016-a-demo-that-sleeps.md) and [docs/demo.md](docs/demo.md).
 
 ## Roadmap
 

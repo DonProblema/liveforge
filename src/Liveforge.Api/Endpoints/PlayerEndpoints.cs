@@ -23,7 +23,8 @@ internal static class PlayerEndpoints
 
         players.MapPatch("/me", UpdateMeAsync)
             .WithSummary("Update display name and/or avatar")
-            .ProducesProblem(StatusCodes.Status400BadRequest);
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status403Forbidden);
 
         return app;
     }
@@ -39,6 +40,12 @@ internal static class PlayerEndpoints
     private static async Task<Results<Ok<PlayerProfile>, ProblemHttpResult>> UpdateMeAsync(
         UpdateProfileRequest request, HttpContext httpContext, UpdatePlayerProfileHandler handler, CancellationToken cancellationToken)
     {
+        // Avatars come from a fixed set; a name is free text that every visitor would see.
+        if (request.DisplayName is not null && GuestsOnly.IsOn(httpContext))
+        {
+            return (ProblemHttpResult)AccountErrors.GuestsOnly.ToProblem();
+        }
+
         var result = await handler.HandleAsync(
             new UpdatePlayerProfileCommand(httpContext.User.GetPlayerId(), request.DisplayName, request.AvatarId),
             cancellationToken);

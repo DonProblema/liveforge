@@ -1,0 +1,94 @@
+name: Deploy demo
+
+# Deploys the public demo (infra/demo.bicep, ADR-0016) from a commit that CI already built and published to GHCR.
+# One-time setup: docs/demo.md. Manual on purpose: nothing goes public by merging.
+on:
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: Commit on main to deploy (its images must exist in GHCR). Empty = the selected branch's head.
+        required: false
+        default: ""
+      keepAwake:
+        description: Keep it running so nobody waits for a cold start. Billed around the clock; run again without it to stop.
+        type: boolean
+        default: false
+
+concurrency:
+  group: deploy-demo
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  id-token: write # OIDC, as in deploy.yml: no Azure credential is stored in GitHub.
+
+jobs:
+  deploy:
+    name: Deploy the demo
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: demo
+      url: ${{ steps.api.outputs.url }}
+    env:
+      POSTGRES_CONNECTION: ${{ secrets.DEMO_POSTGRES_CONNECTION }}
+      JWT_SIGNING_KEY_PEM: ${{ secrets.DEMO_JWT_SIGNING_KEY_PEM }}
+      RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Resolve images
+        id: images
+        env:
+          SHA: ${{ inputs.sha || github.sha }}
+        run: |
+          owner="${GITHUB_REPOSITORY_OWNER,,}"
+          echo "api=ghcr.io/${owner}/liveforge-api:${SHA}" >> "$GITHUB_OUTPUT"
+          echo "migrator=ghcr.io/${owner}/liveforge-migrator:${SHA}" >> "$GITHUB_OUTPUT"
+
+      # The database is reachable from here, so the bundle runs on the runner. Before the API, as always (ADR-0009).
+      - name: Apply migrations
+        env:
+          MIGRATOR: ${{ steps.images.outputs.migrator }}
+        run: |
+          ConnectionStrings__liveforge="$POSTGRES_CONNECTION" \
+            docker run --rm -e ConnectionStrings__liveforge "$MIGRATOR"
+
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Deploy
+        id: api
+        env:
+          IMAGE: ${{ steps.images.outputs.api }}
+          # A JSON array, e.g. ["https://demo.example.com"].
+          CORS_ALLOWED_ORIGINS: ${{ vars.CORS_ALLOWED_ORIGINS || '[]' }}
+          KEEP_AWAKE: ${{ inputs.keepAwake }}
+        run: |
+          fqdn=$(az deployment group create \
+            --resource-group "$RESOURCE_GROUP" \
+            --name "demo-${GITHUB_RUN_ID}" \
+            --template-file infra/demo.bicep \
+            --parameters image="$IMAGE" \
+                         postgresConnectionString="$POSTGRES_CONNECTION" \
+                         jwtSigningKeyPem="$JWT_SIGNING_KEY_PEM" \
+                         corsAllowedOrigins="$CORS_ALLOWED_ORIGINS" \
+                         keepAwake="$KEEP_AWAKE" \
+            --query properties.outputs.fqdn.value --output tsv)
+          echo "url=https://${fqdn}" >> "$GITHUB_OUTPUT"
+
+      - name: Smoke test
+        env:
+          URL: ${{ steps.api.outputs.url }}
+        run: |
+          curl --fail --silent --show-error --retry 10 --retry-delay 6 --retry-all-errors "$URL/alive"
+          curl --fail --silent --show-error --retry 5 --retry-delay 3 --retry-all-errors "$URL/api/v1/leaderboards" \
+            | jq -e 'length > 0' > /dev/null
+          # Strangers must not be able to leave an email here.
+          status=$(curl --silent --output /dev/null --write-out '%{http_code}' "$URL/api/v1/auth/register" \
+            --header 'Content-Type: application/json' --data '{}')
+          test "$status" = 403
+          echo "Demo: $URL (docs: $URL/scalar)" >> "$GITHUB_STEP_SUMMARY"

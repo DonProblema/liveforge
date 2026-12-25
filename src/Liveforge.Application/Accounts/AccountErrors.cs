@@ -18,6 +18,10 @@ public static class AccountErrors
     public static readonly Error DeviceAlreadyRegistered =
         Error.Conflict("accounts.device_already_registered", "This device is already registered to a guest account.");
 
+    /// <summary>The environment runs with <c>Accounts:GuestsOnly</c>.</summary>
+    public static readonly Error GuestsOnly =
+        Error.Forbidden("accounts.guests_only", "This server only accepts guests, with the name it gives them.");
+
     // Length-based policy (NIST SP 800-63B): long passphrases beat composition rules like "one symbol".
     public static readonly Error InvalidPassword =
         Error.Validation(
