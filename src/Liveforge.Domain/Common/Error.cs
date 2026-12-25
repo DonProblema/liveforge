@@ -7,6 +7,8 @@ public enum ErrorType
     NotFound,
     Conflict,
     Unauthorized,
+    /// <summary>The caller is known, but this environment does not offer the operation.</summary>
+    Forbidden,
     /// <summary>Well-formed, but the server refuses to accept it (e.g. an implausible score).</summary>
     Unprocessable,
     /// <summary>A dependency is down for now; the same request may succeed later.</summary>
@@ -29,6 +31,8 @@ public sealed record Error(string Code, string Description, ErrorType Type)
     public static Error Conflict(string code, string description) => new(code, description, ErrorType.Conflict);
 
     public static Error Unauthorized(string code, string description) => new(code, description, ErrorType.Unauthorized);
+
+    public static Error Forbidden(string code, string description) => new(code, description, ErrorType.Forbidden);
 
     public static Error Unprocessable(string code, string description) => new(code, description, ErrorType.Unprocessable);
 

@@ -27,6 +27,7 @@ internal static class AuthEndpoints
 
         auth.MapPost("/register", RegisterAsync)
             .WithSummary("Create an account with email and password")
+            .RefusedWhenGuestsOnly()
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status409Conflict)
             .ProducesProblem(StatusCodes.Status429TooManyRequests);
@@ -49,6 +50,7 @@ internal static class AuthEndpoints
         auth.MapPost("/link", LinkAccountAsync)
             .WithSummary("Add email and password to the current guest account, keeping its progress")
             .RequireAuthorization()
+            .RefusedWhenGuestsOnly()
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status409Conflict)
             .ProducesProblem(StatusCodes.Status429TooManyRequests);
