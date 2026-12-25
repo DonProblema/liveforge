@@ -1,0 +1,10 @@
+{
+  "name": "liveforge-showcase",
+  "private": true,
+  "description": "A static page that plays, cheats and pays against a live Liveforge server, and shows what the server answered.",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "test": "node --test tests/*.test.js"
+  }
+}

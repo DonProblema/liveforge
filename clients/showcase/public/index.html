@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Liveforge, live: a game backend you can play against</title>
+  <meta name="description" content="Play a run, try to cheat and pay twice against a real .NET 10 game backend, and read every request it answers.">
+  <meta name="theme-color" content="#1c4fa8">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/barlow-semi-condensed-700.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <header class="track">
+    <div class="wrap">
+      <h1>Race a real game server</h1>
+      <p class="lede">Liveforge is the backend behind a mobile runner: accounts, scores, rankings and a coin shop. Each lane below sends it real requests, and you can read every answer.</p>
+
+      <p class="status" id="status" data-state="waking" role="status">
+        <span class="status-light" aria-hidden="true"></span>
+        <span id="status-text">Looking for the server</span>
+        <button type="button" class="link-button" id="status-action" hidden></button>
+      </p>
+    </div>
+
+    <ol class="lanes">
+      <li class="lane" id="lane-run">
+        <button type="button" class="start" data-action="run" disabled>Play a run</button>
+        <div class="strip" aria-hidden="true"><span class="runner"></span></div>
+        <p class="outcome" role="status">Runs for a few seconds, then sends a signed score. This page plays for you; the Unity game will take its place.</p>
+      </li>
+      <li class="lane" id="lane-cheat">
+        <button type="button" class="start" data-action="cheat" disabled>Try to cheat</button>
+        <div class="strip" aria-hidden="true"><span class="runner"></span></div>
+        <p class="outcome" role="status">Changes a score after signing it, then signs an impossible one. Neither should reach the ranking.</p>
+      </li>
+      <li class="lane" id="lane-pay">
+        <button type="button" class="start" data-action="pay" disabled>Pay twice</button>
+        <div class="strip" aria-hidden="true"><span class="runner"></span><span class="runner echo"></span></div>
+        <p class="outcome" role="status">Sends the same purchase twice, as a phone with bad signal would. The coins should leave once.</p>
+      </li>
+    </ol>
+  </header>
+
+  <main>
+    <noscript><p class="wrap notice">This page needs JavaScript to talk to the server. The design notes below work without it.</p></noscript>
+
+    <div class="wrap panels">
+      <section aria-labelledby="log-title">
+        <h2 id="log-title">What the server answered</h2>
+        <div class="log" id="log" tabindex="0" role="region" aria-labelledby="log-title">
+          <p class="empty" id="log-empty">The first requests will show here as soon as the server is up.</p>
+        </div>
+      </section>
+
+      <section aria-labelledby="board-title">
+        <h2 id="board-title">Ranking this season</h2>
+        <table class="board">
+          <thead><tr><th scope="col">Place</th><th scope="col">Player</th><th scope="col">Score</th></tr></thead>
+          <tbody id="board"><tr><td colspan="3" class="empty">Waiting for the server.</td></tr></tbody>
+        </table>
+        <p class="board-news" id="board-news" role="status"></p>
+        <dl class="facts">
+          <div><dt>You are</dt><dd id="fact-player">not signed in yet</dd></div>
+          <div><dt>Coins</dt><dd id="fact-coins">unknown</dd></div>
+          <div><dt>Players online</dt><dd id="fact-online">unknown</dd></div>
+        </dl>
+        <p class="small">You play as an anonymous guest: no sign-up and no personal data. The guest is remembered in this browser only.</p>
+        <p class="small"><button type="button" class="link-button" id="new-guest" disabled>Start over as a new guest</button></p>
+      </section>
+    </div>
+
+    <section class="wrap build" aria-labelledby="build-title">
+      <h2 id="build-title">How it is built</h2>
+      <p class="intro">One .NET 10 service, PostgreSQL and Redis. Any number of copies of the service can run side by side.</p>
+
+      <div class="flow" role="img" aria-label="The game or this page talks to the Liveforge API over HTTPS and WebSockets. The API writes to PostgreSQL, which holds the truth, and to Redis, which holds rankings and short-lived state that can be rebuilt.">
+        <div class="node">Game or this page</div>
+        <div class="wire">HTTPS and WebSockets</div>
+        <div class="node main">Liveforge API</div>
+        <div class="wire">reads and writes</div>
+        <div class="stores">
+          <div class="node">PostgreSQL <small>holds the truth</small></div>
+          <div class="node">Redis <small>rankings and short-lived state, all rebuildable</small></div>
+        </div>
+      </div>
+
+      <div class="notes">
+        <article>
+          <h3>A score is a claim, not a fact</h3>
+          <p>The server starts each match, hands out a one-time key and measures the time itself. A score counts once, only with that key's signature, and only if a person could have scored it in that time. A modified client can still send believable scores; the design note says what would stop that.</p>
+          <p><a href="https://github.com/DonProblema/liveforge/blob/main/docs/adr/0007-server-validated-score-submission.md">Design note on scores</a> <a href="https://github.com/DonProblema/liveforge/blob/main/src/Liveforge.Application/Matches/SubmitScore.cs">The code</a></p>
+        </article>
+        <article>
+          <h3>Paying twice is charged once</h3>
+          <p>A retry carries the same key as the original, so it gets the original receipt back. Two different purchases racing for the same coins cannot both win, and each coin that moves leaves a line in a ledger that always adds up to the balance.</p>
+          <p><a href="https://github.com/DonProblema/liveforge/blob/main/docs/adr/0008-virtual-economy-without-double-spending.md">Design note on the shop</a> <a href="https://github.com/DonProblema/liveforge/blob/main/src/Liveforge.Application/Economy/PurchaseOffer.cs">The code</a></p>
+        </article>
+        <article>
+          <h3>Redis can lose everything</h3>
+          <p>Rankings are read from Redis because it is fast, and rebuilt from PostgreSQL if they go missing. The ranking on this page is pushed to you when it changes, at most once a second, whichever copy of the service you are connected to.</p>
+          <p><a href="https://github.com/DonProblema/liveforge/blob/main/docs/adr/0006-leaderboards-postgres-truth-redis-projection.md">Design note on rankings</a> <a href="https://github.com/DonProblema/liveforge/blob/main/docs/adr/0010-live-leaderboards-with-signalr.md">Design note on live updates</a></p>
+        </article>
+        <article>
+          <h3>Measured, not guessed</h3>
+          <p>In a load test, one copy of the service answered about 5,800 requests a second without errors, on a 4 vCPU machine that it shared with its databases and the test itself. This demo runs on much less.</p>
+          <p><a href="https://github.com/DonProblema/liveforge/blob/main/docs/performance.md">Method, results and what broke</a></p>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <p>Built by Alejandro Fernández, backend engineer in Santiago, Chile.</p>
+      <ul>
+        <li><a href="https://github.com/DonProblema/liveforge">Source code</a></li>
+        <li><a href="https://alejandrofernandez.cl/cv/CV_Alejandro_Fernandez_English_web.pdf">CV (PDF)</a></li>
+        <li><a href="https://www.linkedin.com/in/alejandrofernandezb/">LinkedIn</a></li>
+        <li><a href="https://www.alejandrofernandez.cl/">Website</a></li>
+      </ul>
+    </div>
+  </footer>
+</body>
+</html>
