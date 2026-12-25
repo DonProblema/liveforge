@@ -59,6 +59,7 @@ public static class DependencyInjection
         services.AddScoped<GetTicketHandler>();
         services.AddScoped<CancelSearchHandler>();
         services.AddScoped<StartDuelHandler>();
+        services.AddScoped<ForfeitDuelHandler>();
         services.AddScoped<GetDuelHandler>();
         services.AddScoped<ListRatingsHandler>();
         services.AddScoped<PairWaitingPlayersHandler>();

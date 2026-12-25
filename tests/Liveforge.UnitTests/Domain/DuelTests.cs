@@ -99,6 +99,76 @@ public sealed class DuelTests
         duel.Find(_bo)!.Score.ShouldBeNull();
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void GivingUp_LosesAsSoonAsTheOpponentHasAScore(bool afterStarting)
+    {
+        var duel = NewDuel();
+        var match = afterStarting ? Start(duel, _ada, _leaderboard) : null;
+
+        duel.Forfeit(_ada, match, Now.AddSeconds(5)).IsSuccess.ShouldBeTrue();
+        duel.Forfeit(_ada, match, Now.AddSeconds(6)).IsSuccess.ShouldBeTrue();
+        duel.Find(_ada)!.ForfeitedAt.ShouldBe(Now.AddSeconds(5));
+
+        // It does not hand the opponent a win they did not play for.
+        duel.TrySettle(_leaderboard, _matches, Now.AddSeconds(10)).ShouldBeFalse();
+        Play(duel, _bo, 0, _leaderboard);
+        duel.TrySettle(_leaderboard, _matches, Now.AddSeconds(31)).ShouldBeTrue();
+        (duel.Find(_ada)!.Result, duel.Find(_bo)!.Result).ShouldBe((DuelResult.Loss, DuelResult.Win));
+    }
+
+    [Fact]
+    public void AScoreThatArrivesAfterGivingUp_DoesNotCount()
+    {
+        var duel = NewDuel();
+        var match = Start(duel, _ada, _leaderboard);
+        duel.Forfeit(_ada, match, Now.AddSeconds(5));
+        match.Submit(9_999, _leaderboard.Rules, Now.AddSeconds(6)).IsSuccess.ShouldBeTrue();
+        Play(duel, _bo, 1, _leaderboard);
+
+        duel.TrySettle(_leaderboard, _matches, Now.AddSeconds(31)).ShouldBeTrue();
+
+        (duel.Find(_ada)!.Score, duel.Find(_ada)!.Result).ShouldBe((null, DuelResult.Loss));
+    }
+
+    [Fact]
+    public void WhenBothGiveUp_ThereIsNoContest_AtOnce()
+    {
+        var duel = NewDuel();
+        duel.Forfeit(_ada, null, Now);
+        duel.Forfeit(_bo, null, Now);
+
+        duel.TrySettle(_leaderboard, _matches, Now).ShouldBeTrue();
+
+        duel.Players.ShouldAllBe(p => p.Result == DuelResult.NoContest);
+    }
+
+    [Fact]
+    public void AfterGivingUp_ThePlayerCannotStart()
+    {
+        var duel = NewDuel();
+        duel.Forfeit(_ada, null, Now);
+
+        duel.AwaitsStartBy(_ada, Now).ShouldBeFalse();
+        duel.AwaitsStartBy(_bo, Now).ShouldBeTrue();
+        duel.Start(_ada, Guid.NewGuid(), Now).Error.ShouldBe(DuelErrors.Forfeited);
+    }
+
+    [Fact]
+    public void GivingUp_IsTooLate_OnceThePlayersPartIsOver_AndOnlyForItsPlayers()
+    {
+        var duel = NewDuel();
+        Play(duel, _ada, 100, _leaderboard);
+
+        duel.Forfeit(_ada, _matches[0], Now.AddSeconds(40)).Error.ShouldBe(DuelErrors.NothingToForfeit);
+        duel.Forfeit(_bo, null, Now.AddMinutes(2)).Error.ShouldBe(DuelErrors.NothingToForfeit);
+        duel.Forfeit(Guid.NewGuid(), null, Now).Error.ShouldBe(DuelErrors.NotFound);
+
+        duel.TrySettle(_leaderboard, _matches, Now.AddMinutes(2)).ShouldBeTrue();
+        duel.Forfeit(_bo, null, Now).Error.ShouldBe(DuelErrors.NothingToForfeit);
+    }
+
     [Fact]
     public void WhenNobodyPlays_ThereIsNoContest_AndNoRatingMoves()
     {

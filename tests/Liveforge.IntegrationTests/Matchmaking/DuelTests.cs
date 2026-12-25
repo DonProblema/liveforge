@@ -66,6 +66,67 @@ public sealed class DuelTests(LiveforgeApiFactory factory)
     }
 
     [Fact]
+    public async Task GivingUpHalfWay_GivesTheOpponentTheirResultAtOnce()
+    {
+        var (_, ada, bo, duelId) = await MatchedAsync();
+        await using var bosLobby = await bo.ListenAsync(factory);
+        await ada.StartAsync(duelId); // Would keep Bo waiting until it expires, minutes from now.
+        await bo.PlayAsync(duelId, 1);
+
+        (await ada.ForfeitAsync(duelId)).You.HasForfeited.ShouldBeTrue();
+
+        var result = await bosLobby.NextSettledAsync();
+        (result.You.Result, result.You.RatingChange).ShouldBe((DuelResult.Win, 20));
+        (result.Opponent.HasForfeited, result.Opponent.Score, result.Opponent.RatingChange).ShouldBe((true, null, -20));
+        (await ada.ForfeitAsync(duelId)).Status.ShouldBe(DuelStatus.Settled); // A retry is safe, even after the result.
+    }
+
+    [Fact]
+    public async Task GivingUpBeforeStarting_FreesThePlayer_AndTheOpponentStillPlaysForTheWin()
+    {
+        var (mode, ada, bo, duelId) = await MatchedAsync();
+
+        await ada.ForfeitAsync(duelId);
+
+        (await MatchmakingApi.CodeOf(await ada.TryStartAsync(duelId))).ShouldBe("duels.forfeited");
+        (await ada.FindAsync(mode)).Status.ShouldBe(TicketStatus.Searching);
+        var meanwhile = await bo.GetDuelAsync(duelId);
+        (meanwhile.Status, meanwhile.Opponent.HasForfeited).ShouldBe((DuelStatus.Open, true));
+        await bo.PlayAsync(duelId, 1);
+        (await bo.WaitForResultAsync(duelId)).You.Result.ShouldBe(DuelResult.Win);
+    }
+
+    [Fact]
+    public async Task GivingUpAfterPostingAScore_OrInSomeoneElsesDuel_IsRefused()
+    {
+        var (_, ada, _, duelId) = await MatchedAsync();
+        await ada.PlayAsync(duelId, 100);
+        var stranger = await MatchmakingApi.NewPlayerAsync(factory);
+
+        var late = await ada.TryForfeitAsync(duelId);
+
+        late.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        (await MatchmakingApi.CodeOf(late)).ShouldBe("duels.nothing_to_forfeit");
+        (await stranger.TryForfeitAsync(duelId)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task StartingAndGivingUpAtTheSameMoment_AlwaysEndsForfeited()
+    {
+        var (_, ada, bo, duelId) = await MatchedAsync();
+
+        var starts = Enumerable.Range(0, 5).Select(_ => ada.TryStartAsync(duelId));
+        var forfeits = Enumerable.Range(0, 5).Select(_ => ada.TryForfeitAsync(duelId));
+        var responses = await Task.WhenAll(starts.Concat(forfeits));
+
+        responses.ShouldAllBe(r => r.StatusCode == HttpStatusCode.OK || r.StatusCode == HttpStatusCode.Conflict);
+        await bo.PlayAsync(duelId, 1);
+        var result = await bo.WaitForResultAsync(duelId);
+        (result.You.Result, result.Opponent.HasForfeited).ShouldBe((DuelResult.Win, true));
+        (await ada.GetRatingsAsync()).Single().Rating.ShouldBe(980);
+    }
+
+    [Fact]
     public async Task WhenNobodyPlays_NoRatingMoves()
     {
         var (_, ada, bo, duelId) = await MatchedAsync();

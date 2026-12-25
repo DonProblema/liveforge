@@ -60,6 +60,10 @@ internal sealed class MatchmakingApi
 
     public async Task<MatchStarted> StartAsync(Guid duelId) => await ReadAsync<MatchStarted>(await TryStartAsync(duelId));
 
+    public Task<HttpResponseMessage> TryForfeitAsync(Guid duelId) => SendAsync(HttpMethod.Post, $"/api/v1/duels/{duelId}/forfeit");
+
+    public async Task<DuelView> ForfeitAsync(Guid duelId) => await ReadAsync<DuelView>(await TryForfeitAsync(duelId));
+
     public async Task<IReadOnlyList<RatingView>> GetRatingsAsync() =>
         await ReadAsync<List<RatingView>>(await SendAsync(HttpMethod.Get, "/api/v1/players/me/ratings"));
 

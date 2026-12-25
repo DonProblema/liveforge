@@ -599,6 +599,10 @@ namespace Liveforge.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("player_id");
 
+                    b.Property<DateTimeOffset?>("ForfeitedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("forfeited_at");
+
                     b.Property<Guid?>("MatchId")
                         .HasColumnType("uuid")
                         .HasColumnName("match_id");

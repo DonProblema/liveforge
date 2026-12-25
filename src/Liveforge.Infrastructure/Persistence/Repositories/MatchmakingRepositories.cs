@@ -14,7 +14,7 @@ internal sealed class DuelRepository(LiveforgeDbContext dbContext) : IDuelReposi
         dbContext.Duels.AsNoTracking()
             .Include(d => d.Players)
             .Where(d => d.Status == DuelStatus.Open && d.StartBy >= now
-                && d.Players.Any(p => p.PlayerId == playerId && p.MatchId == null))
+                && d.Players.Any(p => p.PlayerId == playerId && p.MatchId == null && p.ForfeitedAt == null))
             .OrderBy(d => d.StartBy)
             .FirstOrDefaultAsync(cancellationToken);
 
@@ -24,9 +24,10 @@ internal sealed class DuelRepository(LiveforgeDbContext dbContext) : IDuelReposi
         var deadline = now - Duel.SettlementGrace;
         return await dbContext.Duels.AsNoTracking()
             .Where(d => d.Status == DuelStatus.Open
-                && d.Players.All(p => p.MatchId == null
-                    ? d.StartBy < deadline
-                    : dbContext.MatchSessions.Any(m => m.Id == p.MatchId && (m.Status != MatchStatus.Open || m.ExpiresAt < deadline))))
+                && d.Players.All(p => p.ForfeitedAt != null
+                    || (p.MatchId == null
+                        ? d.StartBy < deadline
+                        : dbContext.MatchSessions.Any(m => m.Id == p.MatchId && (m.Status != MatchStatus.Open || m.ExpiresAt < deadline)))))
             .OrderBy(d => d.CreatedAt)
             .Select(d => d.Id)
             .Take(limit)

@@ -47,7 +47,7 @@ public sealed class StartDuelHandler(
             ?? throw new InvalidOperationException($"Duel {duel.Id} references a missing leaderboard.");
         var now = timeProvider.GetUtcNow();
 
-        if (player.MatchId is { } matchId)
+        if (player is { MatchId: { } matchId, HasForfeited: false })
         {
             var existing = await matches.GetAsync(matchId, cancellationToken);
             return existing is { Status: MatchStatus.Open } && now <= existing.ExpiresAt
@@ -74,6 +74,65 @@ public sealed class StartDuelHandler(
 
         MatchMetrics.Started(leaderboard.Key.Value);
         return MatchStarted.From(match, leaderboard);
+    }
+}
+
+public sealed record ForfeitDuelCommand(Guid DuelId, Guid PlayerId);
+
+/// <summary>
+/// Gives up a duel, so the opponent hears the result as soon as they finish instead of when this player's match
+/// expires. The settlement job does the rest; this only records the decision.
+/// </summary>
+public sealed class ForfeitDuelHandler(
+    IDuelRepository duels, IMatchSessionRepository matches, IUnitOfWork unitOfWork, DuelViewFactory views, TimeProvider timeProvider)
+{
+    /// <summary>
+    /// A player's side of a duel is written three times at most: started, forfeited (by a double tap) and settled.
+    /// Whichever wins the race, this many attempts see the final state.
+    /// </summary>
+    private const int MaxAttempts = 4;
+
+    public async Task<Result<DuelView>> HandleAsync(ForfeitDuelCommand command, CancellationToken cancellationToken)
+    {
+        for (var attempt = 0; attempt < MaxAttempts; attempt++)
+        {
+            if (await TryForfeitAsync(command, cancellationToken) is { } answer)
+            {
+                return answer;
+            }
+
+            unitOfWork.DiscardChanges();
+        }
+
+        return DuelErrors.NothingToForfeit;
+    }
+
+    /// <returns>Null if somebody else changed the duel at the same time.</returns>
+    private async Task<Result<DuelView>?> TryForfeitAsync(ForfeitDuelCommand command, CancellationToken cancellationToken)
+    {
+        var duel = await duels.GetAsync(command.DuelId, cancellationToken);
+        if (duel?.Find(command.PlayerId) is not { } player)
+        {
+            return DuelErrors.NotFound;
+        }
+
+        var match = player.MatchId is { } matchId ? await matches.GetAsync(matchId, cancellationToken) : null;
+        var forfeited = duel.Forfeit(command.PlayerId, match, timeProvider.GetUtcNow());
+        if (!forfeited.IsSuccess)
+        {
+            return forfeited.Error;
+        }
+
+        try
+        {
+            await unitOfWork.SaveChangesAsync(cancellationToken);
+        }
+        catch (ConcurrencyConflictException)
+        {
+            return null;
+        }
+
+        return await views.CreateAsync(duel, command.PlayerId, cancellationToken);
     }
 }
 

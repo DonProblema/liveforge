@@ -27,4 +27,10 @@ public static class DuelErrors
 
     public static readonly Error StartExpired =
         Error.Conflict("duels.start_expired", "The time to start this duel has passed.");
+
+    public static readonly Error Forfeited =
+        Error.Conflict("duels.forfeited", "You gave up this duel.");
+
+    public static readonly Error NothingToForfeit =
+        Error.Conflict("duels.nothing_to_forfeit", "Your part in this duel is already over.");
 }

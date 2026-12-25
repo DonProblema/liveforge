@@ -34,6 +34,7 @@ internal sealed class DuelPlayerConfiguration : IEntityTypeConfiguration<DuelPla
         builder.ToTable("duel_players");
         builder.HasKey(p => new { p.DuelId, p.PlayerId });
         builder.Property(p => p.Result).HasConversion<string>().HasMaxLength(16);
+        builder.Ignore(p => p.HasForfeited);
 
         // A player's duels: "do I have one to start?" is asked on every join.
         builder.HasIndex(p => p.PlayerId);
