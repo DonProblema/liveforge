@@ -1,6 +1,7 @@
 using Liveforge.Domain.Economy;
 using Liveforge.Domain.Leaderboards;
 using Liveforge.Domain.Matches;
+using Liveforge.Domain.Matchmaking;
 using Liveforge.Domain.Players;
 using Liveforge.Domain.Rewards;
 using Liveforge.Domain.Sessions;
@@ -29,6 +30,10 @@ public sealed class LiveforgeDbContext(DbContextOptions<LiveforgeDbContext> opti
     public DbSet<ScoreEntry> ScoreEntries => Set<ScoreEntry>();
 
     public DbSet<MatchSession> MatchSessions => Set<MatchSession>();
+
+    public DbSet<Duel> Duels => Set<Duel>();
+
+    public DbSet<PlayerRating> PlayerRatings => Set<PlayerRating>();
 
     public DbSet<Wallet> Wallets => Set<Wallet>();
 

@@ -3,6 +3,7 @@ using Liveforge.Application.Accounts;
 using Liveforge.Application.Economy;
 using Liveforge.Application.Leaderboards;
 using Liveforge.Application.Matches;
+using Liveforge.Application.Matchmaking;
 using Liveforge.Application.Presence;
 using Liveforge.Application.Rewards;
 using Microsoft.Extensions.DependencyInjection;
@@ -46,6 +47,22 @@ public static class DependencyInjection
         // Matches
         services.AddScoped<StartMatchHandler>();
         services.AddScoped<SubmitScoreHandler>();
+
+        // Matchmaking
+        services.AddOptions<MatchmakingOptions>()
+            .BindConfiguration(MatchmakingOptions.SectionName)
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+        services.TryAddSingleton<IMatchmakingEvents>(NoMatchmakingEvents.Instance);
+        services.AddScoped<DuelViewFactory>();
+        services.AddScoped<FindOpponentHandler>();
+        services.AddScoped<GetTicketHandler>();
+        services.AddScoped<CancelSearchHandler>();
+        services.AddScoped<StartDuelHandler>();
+        services.AddScoped<GetDuelHandler>();
+        services.AddScoped<ListRatingsHandler>();
+        services.AddScoped<PairWaitingPlayersHandler>();
+        services.AddScoped<SettleDuelsHandler>();
 
         // Economy
         services.AddScoped<ListOffersHandler>();

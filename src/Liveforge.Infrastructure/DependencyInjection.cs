@@ -1,10 +1,12 @@
 using Liveforge.Application.Abstractions.Authentication;
 using Liveforge.Application.Abstractions.Leaderboards;
+using Liveforge.Application.Abstractions.Matchmaking;
 using Liveforge.Application.Abstractions.Persistence;
 using Liveforge.Application.Abstractions.Presence;
 using Liveforge.Application.Abstractions.RateLimiting;
 using Liveforge.Infrastructure.Authentication;
 using Liveforge.Infrastructure.Leaderboards;
+using Liveforge.Infrastructure.Matchmaking;
 using Liveforge.Infrastructure.Persistence;
 using Liveforge.Infrastructure.Persistence.Caching;
 using Liveforge.Infrastructure.Persistence.Repositories;
@@ -52,6 +54,8 @@ public static class DependencyInjection
         builder.Services.AddScoped<IScoreEntryStore, ScoreEntryStore>();
         builder.Services.AddScoped<IRankingStore, RedisRankingStore>();
         builder.Services.AddScoped<IMatchSessionRepository, MatchSessionRepository>();
+        builder.Services.AddScoped<IDuelRepository, DuelRepository>();
+        builder.Services.AddScoped<IPlayerRatingRepository, PlayerRatingRepository>();
         builder.Services.AddScoped<IWalletRepository, WalletRepository>();
         builder.Services.AddScoped<IStoreCatalog, StoreCatalog>();
         builder.Services.AddScoped<IInventoryRepository, InventoryRepository>();
@@ -61,6 +65,8 @@ public static class DependencyInjection
         builder.Services.AddScoped<ISeasonPrizeStore, SeasonPrizeStore>();
         builder.Services.AddSingleton<IPlayerRateLimiter, RedisPlayerRateLimiter>();
         builder.Services.AddSingleton<IPresenceStore, RedisPresenceStore>();
+        builder.Services.AddSingleton<IMatchmakingStore, RedisMatchmakingStore>();
+        builder.Services.AddHostedService<MatchmakingService>();
         builder.Services.AddOptions<SeasonRolloverOptions>()
             .BindConfiguration(SeasonRolloverOptions.SectionName)
             .ValidateDataAnnotations()

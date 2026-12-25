@@ -11,7 +11,16 @@ public sealed record StartMatchCommand(string? LeaderboardKey, Guid PlayerId);
 /// <param name="SigningKey">Per-match HMAC key (URL-safe Base64). Only sent here; the client signs the result with it.</param>
 /// <param name="MinDurationSeconds">Results submitted sooner than this are rejected.</param>
 public sealed record MatchStarted(
-    Guid MatchId, string Leaderboard, string SigningKey, DateTimeOffset StartedAt, DateTimeOffset ExpiresAt, int MinDurationSeconds);
+    Guid MatchId, string Leaderboard, string SigningKey, DateTimeOffset StartedAt, DateTimeOffset ExpiresAt, int MinDurationSeconds)
+{
+    public static MatchStarted From(MatchSession match, Leaderboard leaderboard) => new(
+        match.Id,
+        leaderboard.Key.Value,
+        Base64Url.EncodeToString(match.SigningKey),
+        match.StartedAt,
+        match.ExpiresAt,
+        (int)Math.Ceiling(leaderboard.Rules.MinMatchDuration.TotalSeconds));
+}
 
 public sealed class StartMatchHandler(
     ILeaderboardRepository leaderboards,
@@ -38,12 +47,6 @@ public sealed class StartMatchHandler(
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
         MatchMetrics.Started(leaderboard.Key.Value);
-        return new MatchStarted(
-            match.Id,
-            leaderboard.Key.Value,
-            Base64Url.EncodeToString(match.SigningKey),
-            match.StartedAt,
-            match.ExpiresAt,
-            (int)Math.Ceiling(leaderboard.Rules.MinMatchDuration.TotalSeconds));
+        return MatchStarted.From(match, leaderboard);
     }
 }

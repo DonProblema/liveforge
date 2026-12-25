@@ -542,6 +542,150 @@ namespace Liveforge.Infrastructure.Persistence.Migrations
                     b.ToTable("match_sessions", "liveforge");
                 });
 
+            modelBuilder.Entity("Liveforge.Domain.Matchmaking.Duel", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("LeaderboardId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("leaderboard_id");
+
+                    b.Property<DateTimeOffset?>("SettledAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("settled_at");
+
+                    b.Property<DateTimeOffset>("StartBy")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("start_by");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("status");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_duels");
+
+                    b.HasIndex("CreatedAt")
+                        .HasDatabaseName("ix_duels_open")
+                        .HasFilter("status = 'Open'");
+
+                    b.HasIndex("LeaderboardId")
+                        .HasDatabaseName("ix_duels_leaderboard_id");
+
+                    b.ToTable("duels", "liveforge");
+                });
+
+            modelBuilder.Entity("Liveforge.Domain.Matchmaking.DuelPlayer", b =>
+                {
+                    b.Property<Guid>("DuelId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("duel_id");
+
+                    b.Property<Guid>("PlayerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("player_id");
+
+                    b.Property<Guid?>("MatchId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("match_id");
+
+                    b.Property<int>("Rating")
+                        .HasColumnType("integer")
+                        .HasColumnName("rating");
+
+                    b.Property<int?>("RatingChange")
+                        .HasColumnType("integer")
+                        .HasColumnName("rating_change");
+
+                    b.Property<string>("Result")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("result");
+
+                    b.Property<long?>("Score")
+                        .HasColumnType("bigint")
+                        .HasColumnName("score");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("DuelId", "PlayerId")
+                        .HasName("pk_duel_players");
+
+                    b.HasIndex("MatchId")
+                        .HasDatabaseName("ix_duel_players_match_id");
+
+                    b.HasIndex("PlayerId")
+                        .HasDatabaseName("ix_duel_players_player_id");
+
+                    b.ToTable("duel_players", "liveforge");
+                });
+
+            modelBuilder.Entity("Liveforge.Domain.Matchmaking.PlayerRating", b =>
+                {
+                    b.Property<Guid>("PlayerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("player_id");
+
+                    b.Property<Guid>("LeaderboardId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("leaderboard_id");
+
+                    b.Property<int>("Draws")
+                        .HasColumnType("integer")
+                        .HasColumnName("draws");
+
+                    b.Property<int>("Losses")
+                        .HasColumnType("integer")
+                        .HasColumnName("losses");
+
+                    b.Property<int>("Rating")
+                        .HasColumnType("integer")
+                        .HasColumnName("rating");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<int>("Wins")
+                        .HasColumnType("integer")
+                        .HasColumnName("wins");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("PlayerId", "LeaderboardId")
+                        .HasName("pk_player_ratings");
+
+                    b.HasIndex("LeaderboardId")
+                        .HasDatabaseName("ix_player_ratings_leaderboard_id");
+
+                    b.ToTable("player_ratings", "liveforge", t =>
+                        {
+                            t.HasCheckConstraint("ck_player_ratings_rating_non_negative", "rating >= 0");
+                        });
+                });
+
             modelBuilder.Entity("Liveforge.Domain.Players.DeviceCredential", b =>
                 {
                     b.Property<Guid>("Id")
@@ -955,6 +1099,56 @@ namespace Liveforge.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_match_sessions_players_player_id");
                 });
 
+            modelBuilder.Entity("Liveforge.Domain.Matchmaking.Duel", b =>
+                {
+                    b.HasOne("Liveforge.Domain.Leaderboards.Leaderboard", null)
+                        .WithMany()
+                        .HasForeignKey("LeaderboardId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_duels_leaderboards_leaderboard_id");
+                });
+
+            modelBuilder.Entity("Liveforge.Domain.Matchmaking.DuelPlayer", b =>
+                {
+                    b.HasOne("Liveforge.Domain.Matchmaking.Duel", null)
+                        .WithMany("Players")
+                        .HasForeignKey("DuelId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_duel_players_duels_duel_id");
+
+                    b.HasOne("Liveforge.Domain.Matches.MatchSession", null)
+                        .WithMany()
+                        .HasForeignKey("MatchId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_duel_players_match_sessions_match_id");
+
+                    b.HasOne("Liveforge.Domain.Players.Player", null)
+                        .WithMany()
+                        .HasForeignKey("PlayerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_duel_players_players_player_id");
+                });
+
+            modelBuilder.Entity("Liveforge.Domain.Matchmaking.PlayerRating", b =>
+                {
+                    b.HasOne("Liveforge.Domain.Leaderboards.Leaderboard", null)
+                        .WithMany()
+                        .HasForeignKey("LeaderboardId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_player_ratings_leaderboards_leaderboard_id");
+
+                    b.HasOne("Liveforge.Domain.Players.Player", null)
+                        .WithMany()
+                        .HasForeignKey("PlayerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_player_ratings_players_player_id");
+                });
+
             modelBuilder.Entity("Liveforge.Domain.Players.DeviceCredential", b =>
                 {
                     b.HasOne("Liveforge.Domain.Players.Player", null)
@@ -993,6 +1187,11 @@ namespace Liveforge.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_refresh_tokens_players_player_id");
+                });
+
+            modelBuilder.Entity("Liveforge.Domain.Matchmaking.Duel", b =>
+                {
+                    b.Navigation("Players");
                 });
 #pragma warning restore 612, 618
         }
