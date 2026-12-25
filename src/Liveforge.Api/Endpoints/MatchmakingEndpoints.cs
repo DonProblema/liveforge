@@ -44,6 +44,11 @@ internal static class MatchmakingEndpoints
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);
 
+        duels.MapPost("/{duelId:guid}/forfeit", ForfeitDuelAsync)
+            .WithSummary("Give up a duel, started or not, so my opponent does not wait for me. Giving up twice is fine")
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
         app.MapGet("/api/v1/players/me/ratings", ListRatingsAsync)
             .WithTags("Matchmaking")
             .WithSummary("My rating in each mode where I have finished a duel")
@@ -85,6 +90,13 @@ internal static class MatchmakingEndpoints
         Guid duelId, HttpContext httpContext, StartDuelHandler handler, CancellationToken cancellationToken)
     {
         var result = await handler.HandleAsync(new StartDuelCommand(duelId, httpContext.User.GetPlayerId()), cancellationToken);
+        return result.IsSuccess ? TypedResults.Ok(result.Value) : (ProblemHttpResult)result.Error.ToProblem();
+    }
+
+    private static async Task<Results<Ok<DuelView>, ProblemHttpResult>> ForfeitDuelAsync(
+        Guid duelId, HttpContext httpContext, ForfeitDuelHandler handler, CancellationToken cancellationToken)
+    {
+        var result = await handler.HandleAsync(new ForfeitDuelCommand(duelId, httpContext.User.GetPlayerId()), cancellationToken);
         return result.IsSuccess ? TypedResults.Ok(result.Value) : (ProblemHttpResult)result.Error.ToProblem();
     }
 

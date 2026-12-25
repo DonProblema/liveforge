@@ -30,12 +30,14 @@ public sealed record DuelView(
     DuelSideView Opponent);
 
 /// <param name="Rating">When paired.</param>
+/// <param name="HasForfeited">They gave up: any accepted score beats them.</param>
 /// <param name="Score">Only once settled: neither player gets to see the score to beat while they can still play.</param>
 public sealed record DuelSideView(
     Guid PlayerId,
     string DisplayName,
     int Rating,
     bool HasStarted,
+    bool HasForfeited,
     long? Score,
     [property: JsonConverter(typeof(JsonStringEnumConverter<DuelResult>))] DuelResult? Result,
     int? RatingChange);
@@ -59,6 +61,6 @@ public sealed class DuelViewFactory(IPlayerRepository players, ILeaderboardRepos
             duel.Id, leaderboard.Key.Value, duel.Status, duel.CreatedAt, duel.StartBy, Side(p), Side(duel.OpponentOf(p.PlayerId))));
 
         DuelSideView Side(DuelPlayer p) => new(
-            p.PlayerId, names.GetValueOrDefault(p.PlayerId, ""), p.Rating, p.MatchId is not null, p.Score, p.Result, p.RatingChange);
+            p.PlayerId, names.GetValueOrDefault(p.PlayerId, ""), p.Rating, p.MatchId is not null, p.HasForfeited, p.Score, p.Result, p.RatingChange);
     }
 }

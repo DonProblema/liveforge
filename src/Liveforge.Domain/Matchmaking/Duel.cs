@@ -74,7 +74,7 @@ public sealed class Duel
 
     /// <summary>Whether the player still has to start, and still can.</summary>
     public bool AwaitsStartBy(Guid playerId, DateTimeOffset now) =>
-        Status == DuelStatus.Open && now <= StartBy && Find(playerId) is { MatchId: null };
+        Status == DuelStatus.Open && now <= StartBy && Find(playerId) is { MatchId: null, HasForfeited: false };
 
     /// <summary>Links the player's one attempt to the duel.</summary>
     public Result Start(Guid playerId, Guid matchId, DateTimeOffset now)
@@ -83,6 +83,11 @@ public sealed class Duel
         if (player is null)
         {
             return DuelErrors.NotFound;
+        }
+
+        if (player.HasForfeited)
+        {
+            return DuelErrors.Forfeited;
         }
 
         if (player.MatchId is not null)
@@ -100,8 +105,36 @@ public sealed class Duel
     }
 
     /// <summary>
+    /// Gives up: the player will not post a score, so the opponent need not wait for one. Allowed until their part is
+    /// over, started or not. Giving up twice is fine.
+    /// </summary>
+    /// <param name="match">The player's match session, if they started.</param>
+    public Result Forfeit(Guid playerId, MatchSession? match, DateTimeOffset now)
+    {
+        var player = Find(playerId);
+        if (player is null)
+        {
+            return DuelErrors.NotFound;
+        }
+
+        if (player.HasForfeited)
+        {
+            return Result.Success();
+        }
+
+        // A posted score stands, and a duel that was settled or ran out of time has its result already.
+        if (Status != DuelStatus.Open || match is not null && match.Status != MatchStatus.Open || IsFinal(player, match, now))
+        {
+            return DuelErrors.NothingToForfeit;
+        }
+
+        player.ForfeitedAt = now;
+        return Result.Success();
+    }
+
+    /// <summary>
     /// Decides the duel once neither player can change the outcome any more. A player without an accepted score (never
-    /// started, abandoned, or rejected as implausible) loses to one who has it.
+    /// started, abandoned, gave up, or rejected as implausible) loses to one who has it.
     /// </summary>
     /// <param name="matches">The match sessions the players started for this duel.</param>
     /// <returns>False, changing nothing, while somebody can still post a score.</returns>
@@ -114,7 +147,8 @@ public sealed class Duel
 
         foreach (var player in _players)
         {
-            player.Score = MatchOf(player) is { Status: MatchStatus.Submitted } match ? match.Score : null;
+            // Whoever gave up has no score, even if a result of theirs arrived at the same moment.
+            player.Score = !player.HasForfeited && MatchOf(player) is { Status: MatchStatus.Submitted } match ? match.Score : null;
         }
 
         var (first, second) = (_players[0], _players[1]);
@@ -150,9 +184,10 @@ public sealed class Duel
     }
 
     private bool IsFinal(DuelPlayer player, MatchSession? match, DateTimeOffset now) =>
-        player.MatchId is null
+        player.HasForfeited
+        || (player.MatchId is null
             ? now > StartBy + SettlementGrace
-            : match is null || match.Status != MatchStatus.Open || now > match.ExpiresAt + SettlementGrace;
+            : match is null || match.Status != MatchStatus.Open || now > match.ExpiresAt + SettlementGrace);
 }
 
 /// <summary>One side of a <see cref="Duel"/>.</summary>
@@ -179,6 +214,11 @@ public sealed class DuelPlayer
 
     /// <summary>The player's attempt, once started.</summary>
     public Guid? MatchId { get; internal set; }
+
+    /// <summary>When the player gave up, if they did.</summary>
+    public DateTimeOffset? ForfeitedAt { get; internal set; }
+
+    public bool HasForfeited => ForfeitedAt is not null;
 
     /// <summary>The accepted score, set when the duel is settled; null if there was none.</summary>
     public long? Score { get; internal set; }

@@ -84,6 +84,7 @@ Interactive reference (Scalar) at `/scalar`; OpenAPI document at `/openapi/v1.js
 | `GET /api/v1/matchmaking/ticket` | How my search is going, or the duel it found; polling keeps the search alive |
 | `DELETE /api/v1/matchmaking/ticket` | Stop searching |
 | `POST /api/v1/duels/{id}/start` | Start my one attempt in a duel; its result is submitted like any match |
+| `POST /api/v1/duels/{id}/forfeit` | Give up, before or after starting, so my opponent does not wait for me |
 | `GET /api/v1/duels/{id}` | A duel of mine; scores and rating changes once settled |
 | `GET /api/v1/players/me/ratings` | My rating in each mode |
 | `GET /api/v1/store/offers` | Store catalog |
@@ -163,7 +164,8 @@ GET /api/v1/matchmaking/ticket        (every ~5 s; MatchFound on /hubs/lobby tel
 Each player gets one attempt (`POST /duels/{id}/start`, then the usual signed result), and the better score wins. The
 accepted rating gap starts narrow and widens while a player waits. Pairs are claimed atomically, so with any number of
 API instances nobody is matched twice, and a player who cancels or disconnects drops out of the queue:
-[ADR-0014](docs/adr/0014-matchmaking-with-a-redis-queue.md).
+[ADR-0014](docs/adr/0014-matchmaking-with-a-redis-queue.md). A player who will not finish can give up, and their
+opponent hears the result at once: [ADR-0015](docs/adr/0015-giving-up-a-duel.md).
 
 ### Buying without double spending
 
